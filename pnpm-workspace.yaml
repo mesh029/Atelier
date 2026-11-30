@@ -1,0 +1,8 @@
+packages:
+  - "web"
+  - "mobile"
+  - "packages/*"
+
+minimumReleaseAgeExclude:
+  - "@next/*"
+  - next

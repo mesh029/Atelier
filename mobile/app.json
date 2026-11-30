@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Atelier Chess",
+    "slug": "atelier-chess",
+    "scheme": "atelier",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": { "supportsTablet": true, "bundleIdentifier": "chess.atelier.app" },
+    "android": { "package": "chess.atelier.app", "adaptiveIcon": { "backgroundColor": "#f7f5ef" } },
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": { "typedRoutes": false }
+  }
+}

@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js / builds
+.next/
+out/
+build/
+dist/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Local embedded Postgres, backups, runtime data
+web/data/
+
+# OCR / engine blobs
+*.traineddata
+
+# Book source files (large; keep local)
+Brain/
+*.pdf
+*.epub
+
+# Mobile
+mobile/.expo/
+mobile/dist/
+
+# Debug / logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.log
+
+# Vercel / tooling
+.vercel/
+.DS_Store
+Thumbs.db
+
+# Editor / agent local
+.cursor/
+.claude/
+*.swp
+*~

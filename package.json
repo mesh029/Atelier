@@ -1,0 +1,21 @@
+{
+  "name": "atelier",
+  "private": true,
+  "packageManager": "pnpm@10.18.1",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "dev:mobile": "pnpm --filter mobile start",
+    "db": "pnpm --filter web db",
+    "test": "pnpm --filter @atelier/chess test",
+    "worker": "pnpm --filter web worker",
+    "typecheck": "pnpm --filter web exec tsc --noEmit"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@embedded-postgres/linux-x64",
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ]
+  }
+}
