@@ -61,8 +61,13 @@ export async function positionResearch(fen: string, force = false) {
     }
   }
 
-  const fresh = cached && cached.expiresAt.getTime() > Date.now() && cached.explorer && cached.engine
-  if (fresh && !force) {
+  if (
+    !force
+    && cached
+    && cached.expiresAt.getTime() > Date.now()
+    && cached.explorer
+    && cached.engine
+  ) {
     return {
       explorer: cached.explorer as ExplorerSummary,
       engine: cached.engine as EngineReport,
