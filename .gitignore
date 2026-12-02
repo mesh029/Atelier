@@ -22,10 +22,14 @@ web/data/
 # OCR / engine blobs
 *.traineddata
 
-# Book source files (large; keep local)
-Brain/
+# Book source binaries (copyrighted commercial PDFs/EPUBs — keep local)
+# Track Brain/README.md so the folder exists in version control.
+Brain/**
+!Brain/
+!Brain/README.md
 *.pdf
 *.epub
+!Brain/README.md
 
 # Mobile
 mobile/.expo/
