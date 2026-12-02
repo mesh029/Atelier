@@ -55,6 +55,11 @@ function consume(userId: string): { ok: boolean; quota: CoachQuota } {
   return { ok: true, quota: coachQuota(userId) }
 }
 
+/** Shared coach/quiz craft bucket (20/hour). */
+export function consumeCoach(userId: string) {
+  return consume(userId)
+}
+
 type PlanArrow = { from: Square; to: Square; color: AnnotationColor }
 type PlanMark = { square: Square; color: AnnotationColor; symbol: AnnotationSymbol }
 

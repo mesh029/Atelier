@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { mainlineSans } from '@atelier/chess'
 import { and, eq, ilike, or, sql } from 'drizzle-orm'
-import { REASSESS_EXAMPLES, treeFromReassessExample } from '../lib/books/reassess-examples'
+import { getReassessExamples, treeFromReassessExample } from '../lib/books/reassess-examples'
 import { assertAllReassessReadable, plyCommentMap } from '../lib/books/reassess-reading-standard'
 
 function loadEnv() {
@@ -32,6 +32,8 @@ async function main() {
 
   await ensureSchema()
   await ensureGuestUser()
+
+  const REASSESS_EXAMPLES = getReassessExamples()
 
   // Hard gate: every mainline ply must carry a readable note.
   assertAllReassessReadable(REASSESS_EXAMPLES)

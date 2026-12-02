@@ -110,7 +110,7 @@ export const TOURNAMENT_SLIDE_CATALOG: SlideCurriculum[] = [
         kind: 'prose',
         eyebrow: 'OPENING',
         title: 'Open Spanish — his taste',
-        body: 'Every player forms an opening repertoire according to taste. Yusupov likes situations with elements of a blockade: he willingly plays against a strong pawn at e5, blocks it, and tries somehow to by-pass it. In some lines Black solves the centre radically with …f7–f6. The Open Spanish was one of his main openings — and here he meets Karpov’s deep prophylaxis inside that familiar structure.',
+        body: 'Every player forms an opening repertoire according to taste. Yusupov likes situations with elements of a blockade: he willingly plays against a strong centre pawn, blocks it, and tries somehow to by-pass it. In some lines Black solves the centre with a radical pawn break. The Open Spanish was one of his main openings — and here he meets Karpov’s deep prophylaxis inside that familiar structure.',
       },
       {
         id: 'how-opening',
@@ -488,7 +488,7 @@ export const TOURNAMENT_SLIDE_CATALOG: SlideCurriculum[] = [
         kind: 'prose',
         eyebrow: 'YUSUPOV',
         title: 'Apply the three methods',
-        body: 'Guess the next move. Pause at every long note and solve before reading on. Make sketches: “Noticing the opponent’s possibilities” (9…a6 not 9…Qe7); “The superfluous piece” (13.Nb1!); “Exchanging pieces” (17…a5! / 17.Qe2!); “King-pawn caution” (20…f5! not 20…g6).',
+        body: 'Guess the next move. Pause at every long note and solve before reading on. Make sketches on the board: noticing the opponent’s possibilities, the superfluous piece, exchanging pieces, and caution with the king-side pawns. Concrete moves live in the notes after you unlock the board.',
       },
       {
         id: 'board',

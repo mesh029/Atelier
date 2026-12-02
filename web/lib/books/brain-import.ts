@@ -348,20 +348,23 @@ export async function importBrainLibrary(userId = GUEST_USER_ID) {
   })
 
   // Diagram FENs + Silman’s actual move lines (prose-only parse was inventing junk like 1.f4).
-  const { REASSESS_EXAMPLES, treeFromReassessExample } = await import('@/lib/books/reassess-examples')
-  for (const example of REASSESS_EXAMPLES) {
+  const { getReassessExamples, treeFromReassessExample } = await import('@/lib/books/reassess-examples')
+  for (const example of getReassessExamples()) {
     const tree = treeFromReassessExample(example)
-    const id = await upsertLesson({
-      userId,
-      matchTitle: example.matchTitle,
-      title: example.title,
-      subtitle: example.subtitle,
-      copy: example.copy,
-      takeaway: example.takeaway,
-      tree,
-      bookId: reassessBookId,
-    })
-    created.push({ kind: 'reassess', id, title: example.title })
+    for (const matchTitle of example.matchTitles) {
+      const id = await upsertLesson({
+        userId,
+        matchTitle,
+        title: example.title,
+        subtitle: example.subtitle,
+        copy: example.copy,
+        takeaway: example.takeaway,
+        tree,
+        bookId: reassessBookId,
+      })
+      created.push({ kind: 'reassess', id, title: example.title })
+      break
+    }
   }
 
   return { created, books: { mcoBirdId, londonBookId, reassessBookId } }

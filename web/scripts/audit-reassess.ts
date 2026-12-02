@@ -30,7 +30,11 @@ async function main() {
     const d = describeExample(tree)
     const plies = d.mainline.split(/\s+/).filter(Boolean).length
     const withComment = Object.values(tree.nodes).filter((n) => Boolean(n.comment?.trim())).length
-    const [found] = await db.select().from(lessons).where(and(eq(lessons.userId, GUEST_USER_ID), ilike(lessons.title, ex.matchTitle))).limit(1)
+    let found: { id: string } | undefined
+    for (const pattern of ex.matchTitles) {
+      const [row] = await db.select().from(lessons).where(and(eq(lessons.userId, GUEST_USER_ID), ilike(lessons.title, pattern))).limit(1)
+      if (row) { found = row; break }
+    }
     let dbInfo = 'MISSING'
     if (found) {
       const nodes = await db.select().from(studyNodes).where(eq(studyNodes.lessonId, found.id))

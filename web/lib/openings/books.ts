@@ -62,7 +62,7 @@ export const STUDY_LANES: StudyLane[] = [
     id: 'puzzles',
     name: 'Chapter puzzles',
     short: 'Puzzles',
-    blurb: 'Test what you learned — Reassess imbalances and MCO opening ideas, with chapter hints.',
+    blurb: 'Test what you learned — Reassess, Tournament, and MCO chapter ideas, with chapter hints.',
     order: 1,
   },
   {
@@ -100,15 +100,15 @@ export function isReassessLesson(lesson: LessonSummary) {
   const text = haystack(lesson)
   const titleSub = `${lesson.title} ${lesson.subtitle}`.toLowerCase()
   if (/tournament player|dvoretsky|yusupov|analysing your own|analyzing your own|chessplayer'?s strengths|technique of working|zukertort|annotator'?s doubts/.test(titleSub)) return false
-  if (/reassess|silman|imbalance|diagram \d+|space —|material —|initiative —|lead in development|king safety —|statics vs|planning —|pawn structure —|superior minor|control of a (key|hole)/.test(titleSub)) return true
+  if (/reassess|silman|imbalance|diagram \d+|space —|material —|initiative —|lead in development|king safety —|statics vs|planning —|pawn structure —|superior minor|control of a (key|hole)|talk to the board|two bishops|bishops of opposite|creating an open file/.test(titleSub)) return true
   return /reassess|imbalance|silman/.test(text)
 }
 
 export function isTournamentLesson(lesson: LessonSummary) {
   const text = haystack(lesson)
   const titleSub = `${lesson.title} ${lesson.subtitle}`.toLowerCase()
-  return /tournament player|dvoretsky|yusupov|analysing your own|analyzing your own|chessplayer'?s strengths|annotator'?s doubts|technique of working|zukertort|superfluous/.test(titleSub)
-    || /tournament player|dvoretsky|yusupov/.test(text)
+  return /tournament player|dvoretsky|yusupov|analysing your own|analyzing your own|chessplayer'?s strengths|annotator'?s doubts|technique of working|zukertort|superfluous|studying the classics|finding new ideas|assessing a position|feel for the king|kaidanov|shereshevsky/.test(titleSub)
+    || /tournament player|dvoretsky|yusupov|kaidanov|shereshevsky/.test(text)
 }
 
 /** What kind of study unit this is — books stay distinct from games. */
@@ -160,6 +160,11 @@ const TOURNAMENT_CHAPTER_ORDER = [
   'technique of working — methods',
   'technique of working — zukertort',
   'technique of working — the \'superfluous',
+  'studying the classics',
+  'finding new ideas',
+  'assessing a position and choosing a plan',
+  'a feel for the king',
+  'feel for the king',
 ]
 
 function tournamentChapterRank(title: string) {

@@ -144,10 +144,12 @@ export function PieceArt({
   piece,
   theme,
   style = 'staunton',
+  className,
 }: {
   piece: Piece
   theme: PieceTheme
   style?: PieceStyle
+  className?: string
 }) {
   const palette = palettes[theme]
   const fill = piece.color === 'w' ? palette.light : palette.dark
@@ -161,7 +163,13 @@ export function PieceArt({
   }
   return (
     <svg
-      className={`piece-art piece-${theme} piece-style-${style} ${piece.color === 'w' ? 'white-piece' : 'black-piece'}`}
+      className={[
+        'piece-art',
+        `piece-${theme}`,
+        `piece-style-${style}`,
+        piece.color === 'w' ? 'white-piece' : 'black-piece',
+        className,
+      ].filter(Boolean).join(' ')}
       viewBox="0 0 64 64"
       aria-hidden="true"
     >

@@ -13,6 +13,7 @@ import {
 import { KARPOV_YUSUPOV_1983_STEPS } from '@/lib/books/tournament-analysing-karpov'
 import { TIMMAN_YUSUPOV_1986_STEPS } from '@/lib/books/tournament-analysing-timman'
 import { ZUKERTORT_BLACKBURNE_1883_STEPS } from '@/lib/books/tournament-technique-zukertort'
+import { CURATED_TOURNAMENT } from '@/lib/books/curated-essentials'
 
 export type TournamentStep = { san: string; comment?: string }
 
@@ -106,10 +107,10 @@ export const TOURNAMENT_EXAMPLES: TournamentExample[] = [
     matchTitles: ['Analysing Your Own Games — Karpov%', 'Analyzing Your Own Games — Karpov%'],
     title: 'Analysing Your Own Games — Karpov vs Yusupov, 1983',
     subtitle: 'Training for the Tournament Player · Yusupov',
-    copy: 'Yusupov’s essential chapter game: Karpov–Yusupov, USSR Championship 1983 (Open Spanish). He felt outplayed without understanding how or why — so he analysed until the turning-points were clear. Every move on the board carries his notes. After the moves end, keep reading: the improvements 23…Rb6, 25…Ra4, and the real moment the strategic battle was lost.',
-    takeaway: 'Name Black’s plan (...Nc6–a5–c4), see how White prevents it move by move, mark 30...Nf5 as the blunder — then read the post-game analysis slides for the improvements Yusupov found later.',
+    copy: 'Yusupov’s essential chapter game: Karpov–Yusupov, USSR Championship 1983 (Open Spanish). He felt outplayed without understanding how or why — so he analysed until the turning-points were clear. Read the setup first; every concrete move lives on the board with his notes. After the line ends, keep reading his post-game discoveries and the moment the strategic battle was lost.',
+    takeaway: 'Name Black’s knight-transfer plan, see how White prevents it move by move, mark the late knight jump as the tactical blunder — then read the post-game analysis slides for the improvements Yusupov found later.',
     fen: START,
-    rootComment: 'Karpov–Yusupov, Moscow 1983. Yusupov: “I have not often felt that I have been outplayed… the most annoying thing was that I had very little appreciation of how this happened or why.” Step every move — the author notes appear after each ply. Ask his three questions: turning-point, reason, new possibility.',
+    rootComment: 'Karpov–Yusupov, Moscow 1983. Yusupov: “I have not often felt that I have been outplayed… the most annoying thing was that I had very little appreciation of how this happened or why.” Unlock the board and step every ply — the author notes appear after each move. Ask his three questions: turning-point, reason, new possibility.',
     steps: KARPOV_YUSUPOV_1983_STEPS,
   },
   {
@@ -197,16 +198,20 @@ export const TOURNAMENT_EXAMPLES: TournamentExample[] = [
       { san: 'b6', comment: 'Fianchetto plan — Method 3 seed: already sketch “queenside fianchetto vs English/Queen’s structures.”' },
       { san: 'Be2', comment: 'Quiet.' },
       { san: 'Bb7', comment: 'Horwitz bishop appears.' },
-      { san: 'O-O', comment: 'Castle — next lesson: Blackburne’s full formation and Zukertort’s combination, with sketches on prophylaxis, superfluous pieces, and exchanges.' },
-      { san: 'd5', comment: 'Stake — you are ready for the full London 1883 game.' },
+      { san: 'O-O', comment: 'Castle — pause and guess White’s next improving move.' },
+      { san: 'd5', comment: 'Stake the centre — Method 1 in action.' },
+      { san: 'b3', comment: 'Support a queenside fianchetto — sketch this structure.' },
+      { san: 'Bd6', comment: 'Develop toward the kingside — compare with your guess.' },
+      { san: 'Bb2', comment: 'Horwitz vs Horwitz — both bishops on the long diagonals.' },
+      { san: 'O-O', comment: 'Castle — you are ready for the full London 1883 game and Zukertort’s combination.' },
     ],
   },
   {
     matchTitles: ['Technique of Working — Zukertort%', 'Zukertort%Blackburne%'],
     title: 'Technique of Working — Zukertort vs Blackburne, 1883',
     subtitle: 'Training for the Tournament Player · Yusupov · Ch.3',
-    copy: 'Yusupov’s model classic for Chapter Three: Zukertort–Blackburne, London 1883 — one of the most beautiful games, with a remarkable combination. Apply the guessing game, pause at every long note, and make positional sketches (Noticing the opponent’s possibilities; The superfluous piece / Nb1!; Exchanging pieces; King-pawn caution). After the board, Part II (Dvoretsky) continues the superfluous-piece theme with Dolmatov’s notebook.',
-    takeaway: '9…a6 not 9…Qe7; consider 13.Nb1!; prefer 17…a5! and 20…f5!; then feel Zukertort’s 23.f5 and 28.Qb4.',
+    copy: 'Yusupov’s model classic for Chapter Three: Zukertort–Blackburne, London 1883 — one of the most beautiful games, with a remarkable combination. Apply the guessing game, pause at every long note, and make positional sketches (noticing the opponent’s possibilities; the superfluous piece; exchanging pieces; king-pawn caution). Concrete moves live on the board. After the line, Part II continues the superfluous-piece theme with Dolmatov’s notebook.',
+    takeaway: 'Sketch the prophylaxis, the superfluous piece, the exchange decisions, and the king-side caution — then feel Zukertort’s attacking breakthrough on the board.',
     fen: START,
     rootComment: 'Zukertort–Blackburne, London 1883. Cover the next move, compare, then read Yusupov’s note. Build sketches as the chapter asks.',
     steps: ZUKERTORT_BLACKBURNE_1883_STEPS,
@@ -215,7 +220,7 @@ export const TOURNAMENT_EXAMPLES: TournamentExample[] = [
     matchTitles: ['Technique of Working — Superfluous%', "The 'Superfluous' Piece%"],
     title: "Technique of Working — The 'Superfluous' Piece",
     subtitle: 'Training for the Tournament Player · Dvoretsky · Ch.3',
-    copy: 'Chapter Three, Part II (Dvoretsky): The ‘Superfluous’ Piece — and the positional sketches Yusupov began with Zukertort’s 13.Nb1!. Sketches are associated with the chess nature of positions; assembling them enlarges your positional arsenal. Dvoretsky shows how Dolmatov’s notebook recorded such ideas, then examines psychological errors in defence and conversion — offering a draw when winning, playing for a win through inertia when equality was enough, emotional recaptures (…fxg6 vs …hxg6). Be as honest as Dolmatov when analysing your own play.',
+    copy: 'Chapter Three, Part II (Dvoretsky): The ‘Superfluous’ Piece — and the positional sketches Yusupov began from Zukertort’s knight retreat. Sketches are associated with the chess nature of positions; assembling them enlarges your positional arsenal. Dvoretsky shows how Dolmatov’s notebook recorded such ideas, then examines psychological errors in defence and conversion — offering a draw when winning, playing for a win through inertia when equality was enough, emotional recaptures. Be as honest as Dolmatov when analysing your own play.',
     takeaway: 'Avoid unnecessary exchanges when you have space; notice psychological inertia when the assessment flips; write sketches so ideas imprint.',
     fen: START,
     rootComment: 'Lab for the superfluous-piece idea: keep knights on the board when you have space, drive the opponent’s piece from an outpost, then improve. Step and name the sketch title you would write on a sheet.',
@@ -242,7 +247,7 @@ export const TOURNAMENT_EXAMPLES: TournamentExample[] = [
     matchTitles: ["A Chessplayer's Strengths and Weaknesses%", 'A Chess Player\'s Strengths and Weaknesses%'],
     title: "A Chessplayer's Strengths and Weaknesses",
     subtitle: 'Training for the Tournament Player · Dvoretsky',
-    copy: 'Before the board: Dvoretsky’s diagnosis chapter — the essential text for a plateaued player. Wins and losses come from a mix of objective laws and personal qualities. Many get “bogged down” only studying openings; the school’s task is a diagnosis of strengths and weaknesses, then a training programme. Endgame weakness (theory or technique) is a classic plateau trap — illustrated here.',
+    copy: 'Before the board: Dvoretsky’s diagnosis chapter — the essential text for a plateaued player. Wins and losses come from a mix of objective laws and personal qualities. Many get “bogged down” only studying openings; the school’s task is a diagnosis of strengths and weaknesses, then a training programme. Endgame weakness (theory or technique) is a classic plateau trap — illustrated here on the board as a short line that simplifies into a technical ending where the plan, not the opening name, decides.',
     takeaway: 'Get a diagnosis: name one strength to weaponise and one weakness (often endgame technique) to train — openings alone will not unstick a plateau.',
     fen: START,
     rootComment: 'Dvoretsky: chess mastery has many components — strong in some, weak in others. Plateaued players often over-invest in openings while endgame technique leaks points. Play a short line that reaches a simplified ending; ask what plan the position demands.',
@@ -294,6 +299,7 @@ export const TOURNAMENT_EXAMPLES: TournamentExample[] = [
       ],
     ],
   },
+  ...CURATED_TOURNAMENT,
 ]
 
 export function assertTournamentReadable(examples: TournamentExample[] = TOURNAMENT_EXAMPLES) {

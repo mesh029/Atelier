@@ -14,7 +14,7 @@
 :root { color-scheme: light; --background: #f7f5ef; --foreground: #272820; font-family: Arial, Helvetica, sans-serif; font-synthesis: none; }
 * { box-sizing: border-box; }
 body { margin: 0; background: #f7f5ef; color: #272820; }
-button, a { -webkit-tap-highlight-color: transparent; }
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 button { font: inherit; }
 .chess-app { min-height: 100vh; background: #f7f5ef; }
 .topbar { height: 76px; padding: 0 5.4%; display:flex; align-items:center; border-bottom:1px solid #e7e4dc; background:#fbfaf6; gap:72px; }
@@ -26,7 +26,7 @@ button { font: inherit; }
 .main-nav a svg { width:16px; height:16px; stroke-width:1.8; }
 .main-nav .nav-active { color:#304635; }
 .nav-active:after { content:''; position:absolute; bottom:0; height:2px; left:0; right:0; background:#769656; }
-.top-actions { margin-left:auto; display:flex; align-items:center; gap:24px; }
+.top-actions { margin-left:auto; display:flex; align-items:center; gap:8px; }
 .icon-button,.more-button { border:0; background:transparent; color:#72756c; padding:8px; display:grid; place-items:center; cursor:pointer; }
 .icon-button svg { width:19px; }
 .profile-button { border:0; background:transparent; display:flex; align-items:center; gap:10px; font-size:12px; font-weight:600; color:#45463f; cursor:pointer; }
@@ -324,6 +324,9 @@ button { font: inherit; }
 .study-slide-dot.board { box-shadow: inset 0 0 0 1.5px #6d8460; background: #eef3e8; }
 .study-slide-dot.board.unlocked,
 .study-slide-dot.board.passed { background: #6d8460; box-shadow: none; }
+.study-slide-dot.puzzle { box-shadow: inset 0 0 0 1.5px #8a7348; background: #f4efe4; }
+.study-slide-dot.puzzle.unlocked,
+.study-slide-dot.puzzle.passed { background: #8a7348; box-shadow: none; }
 .study-slides-count {
   margin-left: 4px;
   color: #5a6d4f;
@@ -388,6 +391,37 @@ button { font: inherit; }
 .study-continue-reading:hover {
   border-color: #6d8460;
   background: #e4edd9;
+}
+.study-slide-puzzle {
+  background: linear-gradient(165deg, #f7f1e6 0%, #eef4e6 70%);
+  border-color: #d2c4a4;
+}
+.study-open-puzzles {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #b89a62;
+  border-radius: 10px;
+  background: #fff8ea;
+  color: #5a4520;
+  font: 700 13px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+.study-open-puzzles:hover {
+  border-color: #8a7348;
+  background: #f0e4cc;
+}
+.chess-app.dark-mode .study-slide-puzzle {
+  background: linear-gradient(165deg, #242018 0%, #1a2218 70%);
+  border-color: #5a5040;
+}
+.chess-app.dark-mode .study-open-puzzles {
+  border-color: #8a7348;
+  background: #2a2418;
+  color: #f0e4cc;
 }
 .chess-app.dark-mode .study-slide-card {
   border-color: #465346;
@@ -615,26 +649,10 @@ button { font: inherit; }
   .chess-app.shelf-browse .workspace {
     display: block;
   }
-  .chess-app.shelf-browse .lesson-rail.rail-browsing.rail-open {
-    position: fixed;
-    inset: 64px 0 64px;
-    z-index: 40;
-    width: 100%;
-    max-width: none;
-    padding: 16px 18px 24px;
-    background: #f7f8f3;
-    overflow: auto;
-    border: none;
-  }
 }
 .kid-study .study-reader-copy p {
   font-size: 15px;
   line-height: 1.6;
-}
-.class-mode-toggle.active {
-  background: #e8f0de;
-  border-color: #8aa16e;
-  color: #35503a;
 }
 .class-mode-badge {
   display: inline-flex;
@@ -710,7 +728,6 @@ button { font: inherit; }
 .dark-mode .study-stars .star { color: #4a5344; }
 .dark-mode .study-stars .star.on { color: #e2b84a; }
 .dark-mode .class-mode-badge { background: #3d3520; color: #f0d48a; }
-.dark-mode .class-mode-toggle.active { background: #2c3a28; border-color: #5a7450; color: #dff0cf; }
 .chess-app.dark-mode.class-mode .study-reader {
   background: linear-gradient(180deg, #1c241d, #151b16) !important;
   border-color: #3f5638 !important;
@@ -918,24 +935,10 @@ button { font: inherit; }
 
 @media (max-width:800px) {
   .chess-app.shelf-study .lesson-rail:not(.rail-open) { display:none; }
-  .chess-app .lesson-rail.rail-open,
-  .chess-app.shelf-browse .lesson-rail.rail-open,
-  .lesson-rail.rail-studying.rail-open {
-    display:block; position:fixed; z-index:21; left:0; right:0; bottom:72px;
-    max-height:min(70vh, 560px); overflow:auto; padding:16px; border-top:1px solid #e7e4dc; background:#fbfaf6;
-  }
-  .dark-mode .lesson-rail.rail-open { background:#222a23; border-color:#39443a; }
   .heading-actions { flex-wrap:wrap; justify-content:flex-end; }
   .panel-toggle-btn { font-size:9px; padding:6px 8px; }
-  .rail-chapter-strip { max-height:72px; overflow:auto; }
-  .rail-author-panel { max-height:min(32vh, 240px); overflow:auto; }
 }
 .app-mode.shelf-study .lesson-rail:not(.rail-open) { display:none; }
-.app-mode .lesson-rail.rail-open {
-  display:block; position:fixed; z-index:21; left:0; right:0; bottom:72px;
-  max-height:min(70vh, 560px); overflow:auto; padding:16px; background:#fbfaf6;
-}
-.app-mode.dark-mode .lesson-rail.rail-open { background:#222a23; }
 
 
 .board-layout.board-focus {
@@ -984,22 +987,26 @@ button { font: inherit; }
 .dark-mode .lichess-rail-card strong { color:#e8eee2; }
 .dark-mode .panel-toggle-btn.active { background:#314033; border-color:#6d8460; }
 
-/* Mobile / app: coach as bottom sheet when open */
+/* Mobile / app: coach as bottom sheet when open — above tools-backdrop (27) */
 @media (max-width:800px) {
   .board-layout.board-focus { grid-template-columns: minmax(0, 1fr); }
   .chess-app.coach-open .board-layout .coach-panel,
-  .app-mode.coach-open .board-layout .coach-panel {
-    display:block; position:fixed; z-index:22; left:0; right:0; bottom:72px;
+  .app-mode.coach-open .board-layout .coach-panel,
+  .chess-app.tools-open .board-layout .coach-panel {
+    display:block; position:fixed; z-index:36; left:0; right:0; bottom:var(--bottom-nav-h, 72px);
     max-height:min(62vh, 520px); overflow:auto; margin:0; border-radius:14px 14px 0 0;
     border:1px solid #e7e4dc; box-shadow:0 -10px 30px #20251b22; background:#fbfaf6;
+    pointer-events: auto;
   }
   .chess-app.coach-collapsed .board-layout .coach-panel { display:none; }
   .dark-mode.coach-open .board-layout .coach-panel { background:#222a23; border-color:#39443a; }
 }
 .app-mode .board-layout.board-focus .board-column { width:100%; }
-.app-mode.coach-open .board-layout .coach-panel {
-  display:block; position:fixed; z-index:22; left:0; right:0; bottom:72px;
+.app-mode.coach-open .board-layout .coach-panel,
+.app-mode.tools-open .board-layout .coach-panel {
+  display:block; position:fixed; z-index:36; left:0; right:0; bottom:var(--bottom-nav-h, 72px);
   max-height:min(62vh, 520px); overflow:auto; margin:0; border-radius:14px 14px 0 0;
+  pointer-events: auto;
 }
 .app-mode.coach-collapsed .board-layout .coach-panel { display:none; }
 
@@ -1009,6 +1016,69 @@ button { font: inherit; }
 }
 .heading-repertoire-btn:hover { background:#dfead3; }
 .dark-mode .heading-repertoire-btn { border-color:#6d8460; background:#314033; color:#e8f0de; }
+
+/* Unified topbar chips — Library / Class / Phone stay one size */
+.topbar-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 88px;
+  min-width: 88px;
+  max-width: 88px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid #c5d2b8;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #f7faf3, #eef4e6);
+  color: #3f5336;
+  font: 650 11px/1 Arial, sans-serif;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 0 #ffffffaa inset;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.topbar-chip svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.topbar-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-chip:hover {
+  background: linear-gradient(180deg, #f0f6e9, #e4eed9);
+  border-color: #a7bb94;
+}
+.topbar-chip.active,
+.topbar-chip[aria-pressed='true'] {
+  border-color: #7f9a68;
+  background: linear-gradient(180deg, #e7f1dc, #d7e6c8);
+  color: #2f4a2c;
+  box-shadow: 0 0 0 1px #7f9a6844;
+}
+.dark-mode .topbar-chip {
+  border-color: #4a5a46;
+  background: linear-gradient(180deg, #2c352c, #243024);
+  color: #d7e4cb;
+  box-shadow: none;
+}
+.dark-mode .topbar-chip:hover {
+  background: linear-gradient(180deg, #334033, #2a342b);
+  border-color: #61755a;
+}
+.dark-mode .topbar-chip.active,
+.dark-mode .topbar-chip[aria-pressed='true'] {
+  border-color: #6d8460;
+  background: linear-gradient(180deg, #3a4a36, #314033);
+  color: #e8f0de;
+  box-shadow: 0 0 0 1px #6d846044;
+}
 
 .puzzle-shelf { display: grid; gap: 12px; }
 .puzzle-chapter-filter { display: grid; gap: 6px; }
@@ -1068,6 +1138,32 @@ button { font: inherit; }
 .puzzle-solve-panel.solved {
   border-color: #8fbc6a;
   box-shadow: 0 0 0 1px #8fbc6a44;
+}
+.puzzle-solve-panel.warned {
+  border-color: #d4a35c;
+  box-shadow: 0 0 0 1px #d4a35c44;
+}
+.puzzle-chapter-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #4d5848;
+  font-size: 12px;
+}
+.puzzle-chapter-progress strong { color: #2f4a28; }
+.puzzle-miss-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f3e0c4;
+  color: #7a4e1c;
+  font: 700 10px/1 Arial, sans-serif;
+}
+.quiz-try-again-tip.warned {
+  border-color: #d4a35c;
+  background: linear-gradient(165deg, #fff1d8 0%, #faf3e6 60%, #f0dfc0 100%);
 }
 .puzzle-solve-head {
   display: flex;
@@ -1129,6 +1225,11 @@ button { font: inherit; }
   border-color: #8aa16e;
   background: #eef4e6;
 }
+.study-related-games.compact-merge {
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
 .chess-app.dark-mode .study-related-games {
   border-color: #465346;
   background: #1a2218;
@@ -1141,9 +1242,39 @@ button { font: inherit; }
   display:grid; gap:8px; padding:11px 12px; border:1px solid #d9e3cc; border-radius:8px; background:#f5f8f0;
 }
 .opening-games-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.opening-games-count { color:#7a8472; font:600 10px/1 Arial, sans-serif; }
 .opening-games-active { margin:0; color:#4d5848; font-size:11px; line-height:1.5; }
 .opening-games-empty { margin:0; color:#7a8472; font-size:11px; line-height:1.5; }
 .opening-games-list { list-style:none; margin:0; padding:0; display:grid; gap:5px; }
+.opening-games-list.chip-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+  scroll-snap-type: x proximity;
+}
+.opening-games-list.chip-row li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  max-width: 46vw;
+}
+.opening-games-list.chip-row button {
+  width: auto;
+  min-width: 132px;
+  max-width: 180px;
+  padding: 8px 10px;
+  border-radius: 999px;
+}
+.opening-games-list.chip-row strong {
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.opening-games-list.chip-row small {
+  white-space: nowrap;
+}
 .opening-games-list button {
   width:100%; display:grid; gap:2px; text-align:left; padding:8px 9px;
   border:1px solid #dce5d1; border-radius:7px; background:#fbfaf6; color:#3d463b; cursor:pointer;
@@ -1152,11 +1283,166 @@ button { font: inherit; }
 .opening-games-list button:disabled { opacity:.45; cursor:default; }
 .opening-games-list strong { font-size:12px; line-height:1.3; }
 .opening-games-list small { color:#6d7766; font-size:10px; }
+.training-material-links {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+.training-material-links ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.training-material-links a {
+  display: grid;
+  gap: 1px;
+  padding: 7px 9px;
+  border: 1px solid #d2dbc8;
+  border-radius: 8px;
+  background: #fbfaf6;
+  text-decoration: none;
+  color: #3d5434;
+}
+.training-material-links a small {
+  color: #6d7766;
+  font-size: 10px;
+}
+.training-source-link { color: #3d5434; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.training-quiz-blurb {
+  margin: 0;
+  color: #6d7766;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.quiz-reward-burst {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #b7d39a;
+  background: linear-gradient(160deg, #eef8e4 0%, #f7faf3 55%, #e7f0da 100%);
+  box-shadow: 0 10px 28px #3d543422;
+  animation: quiz-pop .45s cubic-bezier(.2,.8,.2,1);
+}
+.quiz-reward-burst strong {
+  font: 700 16px/1.2 Georgia, serif;
+  color: #2f4a28;
+}
+.quiz-reward-burst p {
+  margin: 0;
+  color: #4d5848;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.quiz-reward-burst small {
+  color: #6d8460;
+  font: 700 10px/1 Arial, sans-serif;
+}
+.quiz-reward-stars {
+  letter-spacing: 2px;
+  color: #c4a035;
+  font-size: 18px;
+  animation: quiz-stars .7s ease-out;
+}
+.quiz-try-again-tip {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #e0c38a;
+  background: linear-gradient(165deg, #fff7e8 0%, #faf6ef 60%, #f3e8d2 100%);
+  animation: quiz-tip-in .35s ease-out;
+}
+.quiz-try-again-tip .eyebrow { color: #8a6a2b; }
+.quiz-try-again-tip p {
+  margin: 0;
+  color: #5a4a32;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.quiz-try-again-tip small {
+  color: #8a7350;
+  font-size: 10px;
+}
+@keyframes quiz-pop {
+  from { transform: scale(.86) translateY(8px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}
+@keyframes quiz-stars {
+  0% { transform: scale(.6); opacity: .2; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes quiz-tip-in {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.dark-mode .quiz-reward-burst {
+  border-color: #6d8460;
+  background: linear-gradient(160deg, #243024 0%, #1a2218 60%, #2a332b 100%);
+}
+.dark-mode .quiz-reward-burst strong { color: #e8f0df; }
+.dark-mode .quiz-reward-burst p { color: #c5d4b8; }
+.dark-mode .quiz-try-again-tip {
+  border-color: #7a6540;
+  background: linear-gradient(165deg, #2c2618 0%, #1f1b14 60%, #2a2418 100%);
+}
+.dark-mode .quiz-try-again-tip .eyebrow { color: #d4b56a; }
+.dark-mode .quiz-try-again-tip p { color: #e6d7b8; }
+.dark-mode .quiz-try-again-tip small { color: #a8946e; }
+.dark-mode .puzzle-chapter-progress { color: #a7b19f; }
+.dark-mode .puzzle-chapter-progress strong { color: #e8f0df; }
+.dark-mode .puzzle-miss-pill { background: #3a2e1c; color: #f0d09a; }
+.dark-mode .puzzle-solve-panel.warned { border-color: #8a6a2b; }
+.dark-mode .training-quiz-blurb { color: #a7b19f; }
+.puzzle-card.solved { border-color: #8aa16e; }
+.puzzle-solved-pill,
+.puzzle-saved-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #e7efdc;
+  color: #405b35;
+  font: 700 9px/1 Arial, sans-serif;
+}
+.puzzle-saved-pill { background: #efe6d4; color: #6a5633; }
 .dark-mode .opening-games-card { border-color:#465346; background:#252d25; }
-.dark-mode .opening-games-active,.dark-mode .opening-games-empty { color:#b7c2b0; }
+.dark-mode .opening-games-active,.dark-mode .opening-games-empty,.dark-mode .opening-games-count { color:#b7c2b0; }
 .dark-mode .opening-games-list button { border-color:#465346; background:#222a23; color:#dce4d5; }
 .dark-mode .opening-games-list button:hover { background:#314033; }
 .dark-mode .opening-games-list small { color:#a7b19f; }
+.dark-mode .training-material-links a { border-color:#465346; background:#222a23; color:#dce8d0; }
+.dark-mode .training-material-links a small { color:#a7b19f; }
+.dark-mode .training-source-link { color:#c5d9b0; }
+.dark-mode .puzzle-solved-pill { background:#314033; color:#d7e6c4; }
+.dark-mode .puzzle-saved-pill { background:#3a3428; color:#e2d2b0; }
+
+/* Phone: keep position-merge games as one compact strip under the note, not duplicated in Tools */
+@media (max-width: 800px), (hover: none) {
+  .app-mode .tools-book-panel .phone-merge-card,
+  .chess-app.shelf-study .tools-book-panel .phone-merge-card {
+    display: none;
+  }
+  .app-mode .study-related-games.compact-merge .opening-games-empty,
+  .chess-app.shelf-study .study-related-games.compact-merge .opening-games-empty {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .app-mode .study-related-games.watching.compact-merge,
+  .chess-app.shelf-study .study-related-games.watching.compact-merge {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    padding: 8px 10px;
+  }
+}
 
 .opening-drill-card {
   display:grid; gap:7px; padding:11px 12px; border:1px dashed #b7c7a4; border-radius:8px; background:#f7faf3;
@@ -1905,7 +2191,18 @@ button { font: inherit; }
 .board-frame.with-eval .board-bubble-layer { left:22px; }
 .player-card.opponent { margin:0 0 0; }
 .player-card.you { margin:0; }
-.square { border:0; margin:0; padding:0; width:100%; height:100%; min-width:0; min-height:0; position:relative; display:grid; place-items:center; cursor:pointer; isolation:isolate; }
+.square {
+  border:0; margin:0; padding:0; width:100%; height:100%; min-width:0; min-height:0;
+  position:relative; display:grid; place-items:center; cursor:pointer; isolation:isolate;
+  /* manipulation = snappy taps; none only while dragging (see .is-dragging) */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.board-grid.is-dragging .square,
+.board-frame.is-dragging .square {
+  touch-action: none;
+}
 .light-square { background:#eeeed2; }
 .dark-square { background:#55713d; }
 .square.last-move:before { content:''; inset:0; position:absolute; background:#f2d86b66; z-index:-1; }
@@ -1941,7 +2238,7 @@ button { font: inherit; }
 @media (min-width:1500px) { .workspace { gap:76px; grid-template-columns:265px minmax(0,1fr); }.board-layout { grid-template-columns:minmax(440px,570px) minmax(230px,295px); gap:38px; }.lesson-rail { padding-right:32px; } }
 @media (max-width:1050px) { .workspace { padding:0 25px; grid-template-columns:210px minmax(0,1fr); gap:34px; }.board-layout { grid-template-columns:minmax(340px,1fr) 220px; gap:20px; }.lesson-rail { padding-right:20px; }.topbar { padding:0 25px; gap:45px; } }
 @media (max-width:800px) { .topbar { height:64px; padding:0 18px; gap:24px; }.main-nav { gap:17px; }.main-nav a { font-size:11px; }.main-nav a svg { width:14px; }.profile-button>span:not(.avatar) { display:none; }.top-actions { gap:11px; }.workspace { display:block; padding:0 20px; }.lesson-rail { display:none; }.lesson-area { padding:16px 0 16px; }.board-layout { width:min(100%,720px); margin:0 auto; grid-template-columns:minmax(0,1fr) 215px; gap:18px; align-items:start; }.lesson-heading { width:min(100%,720px); margin:0 auto 10px; }.bottom-note { width:min(100%,720px); margin:9px auto 0; } }
-@media (max-width:600px) { .topbar { padding:0 15px; gap:16px; }.brand { font-size:21px; gap:6px; }.brand-mark { font-size:25px; }.main-nav { gap:12px; }.main-nav a { gap:5px; font-size:0; }.main-nav a svg { width:17px; height:17px; }.top-actions { gap:7px; }.icon-button { padding:5px; }.profile-button { padding:0; display:none; }.top-actions > .icon-button:not(.theme-toggle) { display:none; }.app-mode-toggle { padding:0 7px; gap:4px; font-size:10px; }.main-nav { gap:9px; }.workspace { padding:0 15px; }.lesson-area { padding-top:12px; }.lesson-heading { margin-bottom:8px; }.lesson-heading h2 { font-size:22px; }.lesson-heading p { max-width:100%; font-size:11px; line-height:1.45; }.board-layout { display:flex; flex-direction:column; align-items:stretch; gap:10px; }.board-column { width:100%; }.coach-panel { order:2; min-height:0; max-width:100%; }.board-frame.with-eval { grid-template-columns:14px minmax(0,1fr); gap:5px; }.piece-art { width:80%; height:84%; }.board-tools { margin-top:1px; }.sound-button { display:none!important; }.bottom-note { font-size:7px; } }
+@media (max-width:600px) { .topbar { padding:0 15px; gap:16px; }.brand { font-size:21px; gap:6px; }.brand-mark { font-size:25px; }.main-nav { gap:12px; }.main-nav a { gap:5px; font-size:0; }.main-nav a svg { width:17px; height:17px; }.top-actions { gap:7px; }.icon-button { padding:5px; }.profile-button { padding:0; display:none; }.top-actions > .icon-button:not(.theme-toggle) { display:none; }.main-nav { gap:9px; }.workspace { padding:0 15px; }.lesson-area { padding-top:12px; }.lesson-heading { margin-bottom:8px; }.lesson-heading h2 { font-size:22px; }.lesson-heading p { max-width:100%; font-size:11px; line-height:1.45; }.board-layout { display:flex; flex-direction:column; align-items:stretch; gap:10px; }.board-column { width:100%; }.coach-panel { order:2; min-height:0; max-width:100%; }.board-frame.with-eval { grid-template-columns:14px minmax(0,1fr); gap:5px; }.piece-art { width:80%; height:84%; }.board-tools { margin-top:1px; }.sound-button { display:none!important; }.bottom-note { font-size:7px; } }
 
 :root { --board-light: #eeeed2; --board-dark: #55713d; }
 .chess-app { color:#272820; transition:background-color .2s ease,color .2s ease; }
@@ -1967,10 +2264,6 @@ button { font: inherit; }
 .theme-swatch i { flex:1; border-right:1px solid #b4b7aa; }
 .theme-swatch i:last-child { border:0; }
 .theme-check { width:14px; height:14px; margin-left:auto; color:#506d3e; }
-.app-mode-toggle { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:0 9px; border:1px solid #d8ddcf; border-radius:7px; background:#f6f7f2; color:#42513c; font-size:11px; font-weight:600; white-space:nowrap; cursor:pointer; }
-.app-mode-toggle svg { width:15px; height:15px; }
-.app-mode-toggle span { white-space:nowrap; }
-.app-mode-toggle:hover { background:#edf1e7; }
 .theme-toggle { border-radius:50%; }
 .theme-toggle:hover { background:#e9ede3; }
 .chess-app.dark-mode { background:#171c18; color:#e9ede5; }
@@ -2026,16 +2319,14 @@ button { font: inherit; }
 .dark-mode .piece-theme-option.active { background:#344333; border-color:#80986d; }
 .dark-mode .theme-check { color:#c5dda6; }
 .dark-mode .theme-toggle:hover { background:#303a31; }
-.dark-mode:not(.app-mode) .app-mode-toggle { border-color:#465345; background:#2a342b; color:#d9e4cf; }
 .dark-mode .legal-dot { background:#1d2b20d9; }
 .dark-mode .capture-ring { border-color:#1d2b20d9; }
 
 .app-mode { width:min(100%,430px); min-height:100dvh; margin:0 auto; border-inline:1px solid #e2e4db; box-shadow:0 0 52px #20251b12; }
 .app-mode .topbar { height:64px; padding:0 16px; gap:12px; }
 .app-mode .main-nav,.app-mode .top-actions > .icon-button:not(.theme-toggle),.app-mode .profile-button { display:none; }
-.app-mode .top-actions { gap:10px; }
-.app-mode .app-mode-toggle { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 10px; border:1px solid #d8ddcf; border-radius:7px; background:#f6f7f2; color:#42513c; font-size:11px; font-weight:600; cursor:pointer; }
-.app-mode .app-mode-toggle svg { width:15px; height:15px; }
+.app-mode .top-actions { gap:8px; }
+.app-mode .topbar-chip { width:82px; min-width:82px; max-width:82px; height:32px; min-height:32px; }
 .app-mode .theme-toggle { display:grid; width:36px; height:36px; }
 .app-mode .workspace { display:block; width:100%; padding:0 14px 100px; }
 .app-mode .lesson-rail { display:none; }
@@ -2049,7 +2340,8 @@ button { font: inherit; }
 .app-mode .board-column { width:100%; max-width:100%; }
 .app-mode .board-frame.with-eval { grid-template-columns:14px minmax(0,1fr); gap:5px; } .app-mode .board-frame { aspect-ratio:auto; }
 .app-mode .board-grid { border-radius:5px; width:100%; }
-.app-mode .square { touch-action: none; }
+.app-mode .square { touch-action: manipulation; }
+.app-mode .board-grid.is-dragging .square { touch-action: none; }
 .app-mode .board-tools { height:44px; justify-content:space-between; }
 .app-mode .board-tools button { width:38px; height:38px; }
 .app-mode .board-tools .tool-spacer { display:none; }
@@ -2068,7 +2360,6 @@ button { font: inherit; }
 .app-bottom-actions button:hover,.app-bottom-actions button.active { background:#edf1e7; color:#405b35; }
 .app-bottom-actions button:disabled { color:#a8ada2; cursor:not-allowed; }
 .app-mode.dark-mode { background:#171c18; border-color:#303a31; box-shadow:0 0 52px #0004; }
-.dark-mode.app-mode .app-mode-toggle { border-color:#465345; background:#2a342b; color:#d9e4cf; }
 .dark-mode .app-bottom-actions { border-color:#39443a; background:#202720f2; box-shadow:0 -7px 22px #0004; }
 .dark-mode .app-bottom-actions button { color:#c2ccbb; }
 .dark-mode .app-bottom-actions button:hover,.dark-mode .app-bottom-actions button.active { background:#344234; color:#e0ecd4; }
@@ -2268,8 +2559,32 @@ button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible
 .square-mark { inset:12%; border:3px solid var(--annotation-color,#e39b35); border-radius:50%; background:transparent; z-index:2; }
 .square-mark.symbol-good,.square-mark.symbol-question,.square-mark.symbol-x { display:grid; place-items:center; inset:auto 4% 4% auto; width:23px; height:23px; border:0; border-radius:50%; background:var(--annotation-color,#e39b35); color:#fff; font:700 15px/1 Arial,sans-serif; text-shadow:0 1px 2px #0005; }
 .square-mark.symbol-x { font-size:17px; }
-.piece-art { animation:piece-arrive .16s ease-out; }
-@keyframes piece-arrive { from { transform:scale(.88); opacity:.68; } to { transform:scale(1); opacity:1; } }
+.piece-art.piece-just-arrived { animation:piece-arrive .28s ease-out; }
+@keyframes piece-arrive { from { transform:scale(.9); opacity:.55; } to { transform:scale(1); opacity:1; } }
+.piece-art.piece-in-flight { opacity: 0; }
+.piece-flight {
+  position: absolute;
+  z-index: 6;
+  width: 12.5%;
+  height: 12.5%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  will-change: left, top;
+  transition: none;
+}
+.piece-flight.is-moving {
+  transition: left .34s cubic-bezier(.2,.75,.2,1), top .34s cubic-bezier(.2,.75,.2,1);
+}
+.piece-flight .piece-art {
+  width: 78%;
+  height: 82%;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece-flight.is-moving { transition: none; }
+  .piece-art.piece-just-arrived { animation: none; }
+}
 .board-tools button:disabled { color:#aaa99e; cursor:not-allowed; }
 .board-tools .tool-active { box-shadow:inset 0 0 0 1px #cad5bf; }
 .board-tools-wrap { position:relative; z-index:12; margin-top:2px; }
@@ -2508,7 +2823,6 @@ a.book-sample-button { display:flex; align-items:center; justify-content:center;
 .auth-switch { margin:17px 0 0; color:#73766c; font-size:10px; text-align:center; }
 .auth-switch a,.auth-back { color:#526c45; font-weight:700; }
 .auth-back { display:block; margin-top:20px; color:#797c72; font-size:10px; text-align:center; text-decoration:none; }
-.dark-mode .app-mode-toggle { border-color:#465345; background:#2a342b; color:#d9e4cf; }
 .app-mode { width:min(100%,430px); }
 .app-mode .lesson-rail { display:none; }
 .app-mode .workspace { display:block; width:100%; padding:0 14px 100px; }
@@ -2555,9 +2869,9 @@ a.book-sample-button { display:flex; align-items:center; justify-content:center;
   .brand { flex:none; font-size:20px; }
   .brand-mark { font-size:23px; }
   .main-nav { flex:none; gap:7px; }
-  .top-actions { flex:none; gap:5px; }
-  .app-mode-toggle { width:34px; min-width:34px; padding:0; }
-  .app-mode-toggle span { display:none; }
+  .top-actions { flex:none; gap:6px; }
+  .topbar-chip { width:34px; min-width:34px; max-width:34px; padding:0; }
+  .topbar-chip span { display:none; }
   .theme-panel { position:relative; inset:auto; width:100%; margin:0 0 8px; box-shadow:none; }
   .main-nav button { gap:0; font-size:0; }
   .main-nav button svg { width:17px; height:17px; }
@@ -2574,8 +2888,10 @@ a.book-sample-button { display:flex; align-items:center; justify-content:center;
   .bottom-note { font-size:7px; }
   .auth-card { padding:26px 22px; }
 }
-.square { touch-action: none; }
-.app-mode .square { touch-action: none; }
+.square { touch-action: manipulation; }
+.app-mode .square { touch-action: manipulation; }
+.board-grid.is-dragging .square,
+.app-mode .board-grid.is-dragging .square { touch-action: none; }
 .app-bottom-actions.phone-only { display: none; }
 .library-page { min-height: 100vh; background: #f7f5ef; color: #272820; }
 .library-wrap { width: min(880px, calc(100% - 32px)); margin: 0 auto; padding: 36px 0 64px; }
@@ -2626,12 +2942,721 @@ a.book-sample-button { display:flex; align-items:center; justify-content:center;
 .shell-nav a.nav-active:after { content: ''; position: absolute; bottom: 0; height: 2px; left: 0; right: 0; background: #769656; }
 .annotation-layer polygon { paint-order:fill; }
 @media (hover: none) { .square:hover .piece-art { transform: none; } }
-@media (max-width: 800px) {
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
   .app-bottom-actions.phone-only { display: flex; width: 100%; left: 0; transform: none; }
-  .chess-app { padding-bottom: 76px; }
-  .lesson-rail.rail-open { display: block; position: fixed; z-index: 20; left: 0; right: 0; bottom: 72px; max-height: 72vh; overflow: auto; padding: 18px 16px 22px; border-top: 1px solid #e7e4dc; background: #fbfaf6; }
-  .app-mode .lesson-rail.rail-open { display: block; }
+  .chess-app:not(.shelf-study):not(.app-mode) { padding-bottom: calc(var(--bottom-nav-h, 72px) + 8px); }
+  .chess-app.shelf-study,
+  .chess-app.app-mode { padding-bottom: 0; }
+  /* Full-bleed phone shell even before React sets .app-mode */
+  html[data-compact='1'] .chess-app {
+    width: 100%;
+    max-width: 100%;
+    border-inline: 0;
+    box-shadow: none;
+  }
   .review-layout { grid-template-columns: 1fr; }
   .board-tools { height: auto; min-height: 44px; flex-wrap: wrap; }
-  .board-tools button { min-width: 36px; min-height: 36px; }
+  .board-tools button { min-width: 44px; min-height: 44px; }
+}
+
+/* === Mobile study UX (chess.com / ChessKids-style lesson chrome) === */
+:root {
+  --bottom-nav-h: 72px;
+  /* Live visual viewport — JS sets --app-vvh/--app-vvw on phones */
+  --app-vvh: 100dvh;
+  --app-vvw: 100vw;
+  /* Square board budget: shrink WIDTH with height so ranks are never clipped */
+  --mobile-board-max: min(100vw - 28px, 42dvh, calc(var(--app-vvh) - 64px - var(--bottom-nav-h) - 210px));
+  --mobile-board-slides: min(100vw - 28px, 38dvh, calc(var(--app-vvh) - 64px - var(--bottom-nav-h) - 240px));
+}
+
+.rail-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.library-close-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #c5d4b8;
+  border-radius: 8px;
+  background: #fff;
+  color: #3d5434;
+  font: 700 12px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+.library-close-btn:hover { background: #eef3e8; }
+.library-backdrop,
+.tools-backdrop {
+  display: none;
+}
+.coach-close-btn {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #c5d4b8;
+  border-radius: 999px;
+  background: #eef3e8;
+  color: #3d5434;
+  font: 700 12px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+.dark-mode .coach-close-btn {
+  border-color: #465346;
+  background: #2a332b;
+  color: #e5eedc;
+}
+.study-slides {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.study-slides-scroll {
+  display: grid;
+  gap: 10px;
+  min-height: 0;
+}
+.study-slides-dock {
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 800px), (hover: none) {
+  .chess-app.library-open {
+    overflow: hidden;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .library-backdrop,
+  .tools-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: #1a221866;
+    cursor: pointer;
+  }
+  .tools-backdrop {
+    z-index: 27;
+    background: #1a221855;
+  }
+
+  .chess-app .lesson-rail.rail-open,
+  .chess-app.shelf-browse .lesson-rail.rail-browsing.rail-open,
+  .app-mode .lesson-rail.rail-open,
+  .lesson-rail.rail-open {
+    display: flex !important;
+    flex-direction: column;
+    position: fixed;
+    z-index: 35;
+    top: max(8px, env(safe-area-inset-top));
+    left: 0;
+    right: 0;
+    bottom: var(--bottom-nav-h);
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 14px 16px 18px;
+    border: none;
+    border-radius: 16px 16px 0 0;
+    background: #f7f8f3;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    box-shadow: 0 -12px 40px #20251b33;
+  }
+  .dark-mode .lesson-rail.rail-open {
+    background: #222a23;
+    border-color: #39443a;
+  }
+
+  .chess-app .lesson-rail.rail-open .study-shelf-list,
+  .chess-app .lesson-rail.rail-open .topic-chapter-list,
+  .chess-app .lesson-rail.rail-open .rail-author-panel {
+    max-height: none !important;
+    overflow: visible;
+  }
+
+  .chess-app .lesson-rail.rail-open .study-shelf-item,
+  .chess-app .lesson-rail.rail-open .topic-chip {
+    min-height: 44px;
+  }
+  .chess-app .lesson-rail.rail-open .study-shelf-item {
+    padding: 10px 12px;
+  }
+
+  .app-bottom-actions {
+    z-index: 40;
+  }
+
+  /* Cap board as a square that always fits — never clip ranks with max-height */
+  .chess-app.shelf-study .study-board-stage,
+  .app-mode .study-board-stage {
+    flex: 0 0 auto;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .chess-app.shelf-study .study-board-stage .board-frame,
+  .app-mode .study-board-stage .board-frame {
+    width: min(100%, var(--mobile-board-max));
+    max-width: 100%;
+    margin-inline: auto;
+    aspect-ratio: auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .chess-app.shelf-study .study-board-stage .board-frame.with-eval,
+  .app-mode .study-board-stage .board-frame.with-eval {
+    width: min(100%, calc(var(--mobile-board-max) + 22px));
+  }
+  .chess-app.shelf-study .study-board-stage .board-grid,
+  .app-mode .study-board-stage .board-grid {
+    width: 100%;
+    max-width: var(--mobile-board-max);
+    aspect-ratio: 1 / 1;
+    height: auto;
+    max-height: none;
+  }
+  /* Board on top, notes get the leftover — size the square down, do not crop it */
+  .chess-app.slides-board.shelf-study .board-column,
+  .app-mode.slides-board .board-column {
+    flex: 0 0 auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible !important;
+  }
+  .chess-app.slides-board.shelf-study .study-board-stage,
+  .app-mode.slides-board .study-board-stage {
+    gap: 4px;
+  }
+  .chess-app.slides-board.shelf-study .study-board-stage .board-frame,
+  .app-mode.slides-board .study-board-stage .board-frame {
+    width: min(100%, var(--mobile-board-slides));
+    max-height: none;
+  }
+  .chess-app.slides-board.shelf-study .study-board-stage .board-frame.with-eval,
+  .app-mode.slides-board .study-board-stage .board-frame.with-eval {
+    width: min(100%, calc(var(--mobile-board-slides) + 22px));
+  }
+  .chess-app.slides-board.shelf-study .study-board-stage .board-grid,
+  .app-mode.slides-board .study-board-stage .board-grid {
+    max-width: var(--mobile-board-slides);
+    max-height: none;
+  }
+  .chess-app.slides-board.shelf-study .study-board-stage .player-card,
+  .app-mode.slides-board .study-board-stage .player-card,
+  .chess-app.slides-board.shelf-study .study-board-stage .study-cheer,
+  .app-mode.slides-board .study-board-stage .study-cheer,
+  .chess-app.slides-board.shelf-study .study-board-stage .study-stars,
+  .app-mode.slides-board .study-board-stage .study-stars {
+    display: none;
+  }
+  .chess-app.slides-board.shelf-study .study-side,
+  .app-mode.slides-board .study-side {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    z-index: 6;
+  }
+
+  .chess-app.shelf-study .study-board-stage .player-card,
+  .app-mode .study-board-stage .player-card {
+    height: 28px;
+    gap: 6px;
+    margin: 0;
+  }
+  .chess-app.shelf-study .study-board-stage .player-avatar,
+  .app-mode .study-board-stage .player-avatar {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .chess-app.shelf-study .study-board-stage .player-info > span,
+  .chess-app.shelf-study .study-board-stage .rating-pill,
+  .app-mode .study-board-stage .player-info > span,
+  .app-mode .study-board-stage .rating-pill {
+    display: none;
+  }
+  .chess-app.shelf-study .study-board-stage .player-info strong,
+  .app-mode .study-board-stage .player-info strong {
+    font-size: 11px;
+  }
+  .chess-app.shelf-study .study-board-stage .study-stars,
+  .app-mode .study-board-stage .study-stars {
+    display: none;
+  }
+  .chess-app.shelf-study .study-board-bar,
+  .app-mode .study-board-bar {
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .chess-app.shelf-study .study-board-btn,
+  .app-mode .study-board-btn {
+    min-height: 40px;
+    padding: 0 10px;
+  }
+
+  /* Fill the phone viewport between topbar and bottom nav */
+  .chess-app.shelf-study .lesson-area,
+  .app-mode .lesson-area {
+    display: flex;
+    flex-direction: column;
+    height: calc(var(--app-vvh) - 64px - var(--bottom-nav-h));
+    max-height: calc(var(--app-vvh) - 64px - var(--bottom-nav-h));
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .chess-app.shelf-study .lesson-heading,
+  .app-mode .lesson-heading {
+    flex: 0 0 auto;
+  }
+  .chess-app.shelf-study .bottom-note,
+  .chess-app.shelf-study .progress-notice,
+  .app-mode .bottom-note,
+  .app-mode .progress-notice {
+    display: none !important;
+  }
+  .chess-app.shelf-study .board-layout.study-split,
+  .chess-app.shelf-study .board-layout.board-focus.study-split,
+  .app-mode .board-layout.study-split,
+  .app-mode .board-layout.board-focus.study-split {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    gap: 8px;
+    min-height: 0;
+    overflow: hidden;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+  .chess-app.shelf-study .board-column,
+  .app-mode .board-column {
+    flex: 0 0 auto;
+  }
+  .chess-app.shelf-study .study-side,
+  .app-mode .study-side {
+    order: 2;
+    position: relative;
+    top: auto;
+    bottom: auto;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    gap: 8px;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 6px 0 0;
+    border-radius: 12px 12px 0 0;
+    background: #f7f5ef;
+    overflow: hidden;
+    box-shadow: none;
+    /* Do not pan this shell — only .study-slides-scroll scrolls */
+    touch-action: manipulation;
+  }
+  .chess-app.dark-mode.shelf-study .study-side,
+  .app-mode.dark-mode .study-side {
+    background: #171c18;
+  }
+
+  .chess-app.shelf-study .study-slides,
+  .app-mode .study-slides {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    gap: 8px;
+  }
+  .chess-app.shelf-study .study-slides-scroll,
+  .app-mode .study-slides-scroll {
+    flex: 1 1 auto;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-bottom: 4px;
+  }
+  /* Pin Back / Listen / Next above the fixed phone bottom nav */
+  .chess-app.shelf-study .study-slides-dock,
+  .app-mode .study-slides-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--bottom-nav-h);
+    z-index: 35;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 8px 12px;
+    border-top: 1px solid #d7e0cc;
+    background: #f7f5eff7;
+    box-shadow: 0 -8px 20px #20251b18;
+    backdrop-filter: blur(10px);
+    touch-action: manipulation;
+  }
+  .chess-app.dark-mode.shelf-study .study-slides-dock,
+  .app-mode.dark-mode .study-slides-dock {
+    background: #171c18f7;
+    border-top-color: #3a4638;
+    box-shadow: 0 -8px 20px #0006;
+  }
+  .chess-app.shelf-study .study-slides,
+  .app-mode .study-slides {
+    /* Leave room for the fixed dock so notes are not covered */
+    padding-bottom: 64px;
+  }
+  .chess-app.shelf-study .study-slides-dock .study-reader-actions,
+  .app-mode .study-slides-dock .study-reader-actions {
+    display: grid !important;
+    grid-template-columns: 72px 72px minmax(0, 1fr) !important;
+    gap: 6px;
+  }
+  .chess-app.shelf-study .study-slides-dock .study-reader-continue,
+  .app-mode .study-slides-dock .study-reader-continue {
+    grid-column: auto !important;
+  }
+  .chess-app.shelf-study .study-slides-dock .study-reader-back,
+  .chess-app.shelf-study .study-slides-dock .study-reader-listen,
+  .chess-app.shelf-study .study-slides-dock .study-reader-continue,
+  .app-mode .study-slides-dock .study-reader-back,
+  .app-mode .study-slides-dock .study-reader-listen,
+  .app-mode .study-slides-dock .study-reader-continue {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .chess-app.shelf-study .study-slide-card,
+  .app-mode .study-slide-card {
+    padding: 12px;
+  }
+  .chess-app.shelf-study .study-slide-title,
+  .app-mode .study-slide-title {
+    font-size: 16px;
+  }
+  .chess-app.shelf-study .study-slide-body,
+  .chess-app.shelf-study .study-slide-move-note,
+  .app-mode .study-slide-body,
+  .app-mode .study-slide-move-note {
+    font-size: 14px;
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* Board mode: note is the hero — drop redundant chrome that caused overlap */
+  .chess-app.slides-board.shelf-study .study-try-hint,
+  .app-mode.slides-board .study-try-hint,
+  .chess-app.slides-board.shelf-study .study-slide-board-hint,
+  .app-mode.slides-board .study-slide-board-hint,
+  .chess-app.slides-board.shelf-study .study-slide-board-live .study-slide-title,
+  .app-mode.slides-board .study-slide-board-live .study-slide-title,
+  .chess-app.slides-board.shelf-study .study-slides-progress,
+  .app-mode.slides-board .study-slides-progress {
+    display: none;
+  }
+  .chess-app.slides-board.shelf-study .study-slide-card,
+  .app-mode.slides-board .study-slide-card {
+    gap: 6px;
+    padding: 10px 12px;
+    min-height: 0;
+  }
+  .chess-app.slides-board.shelf-study .study-slide-move-note,
+  .app-mode.slides-board .study-slide-move-note {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .chess-app.slides-board.shelf-study .study-slides-scroll,
+  .app-mode.slides-board .study-slides-scroll {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+  .chess-app.slides-board.shelf-study .study-slide-board-live,
+  .app-mode.slides-board .study-slide-board-live {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  /* Keep Back / Listen / Next visible beside the note on board slides */
+  .chess-app.slides-board.shelf-study .study-reader-actions,
+  .app-mode.slides-board .study-reader-actions {
+    grid-template-columns: 72px 72px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .chess-app.slides-board.shelf-study .study-reader-back,
+  .chess-app.slides-board.shelf-study .study-reader-listen,
+  .chess-app.slides-board.shelf-study .study-reader-continue,
+  .app-mode.slides-board .study-reader-back,
+  .app-mode.slides-board .study-reader-listen,
+  .app-mode.slides-board .study-reader-continue {
+    display: flex;
+    min-height: 44px;
+  }
+  /* Compact Play/Restart under the board — still reachable on phones */
+  .chess-app.slides-board.shelf-study .study-board-bar,
+  .app-mode.slides-board .study-board-bar {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .chess-app.slides-board.shelf-study .study-board-btn span,
+  .app-mode.slides-board .study-board-btn span {
+    display: none;
+  }
+  .chess-app.slides-board.shelf-study .study-board-btn,
+  .app-mode.slides-board .study-board-btn {
+    min-height: 36px;
+    min-width: 40px;
+    padding: 0 8px;
+  }
+
+  .chess-app.shelf-study .study-reader-actions .study-reader-back,
+  .chess-app.shelf-study .study-reader-actions .study-reader-listen,
+  .chess-app.shelf-study .study-reader-actions .study-reader-continue,
+  .chess-app.shelf-study .study-open-puzzles,
+  .chess-app.shelf-study .study-continue-reading,
+  .app-mode .study-reader-actions .study-reader-back,
+  .app-mode .study-reader-actions .study-reader-listen,
+  .app-mode .study-reader-actions .study-reader-continue,
+  .app-mode .study-open-puzzles,
+  .app-mode .study-continue-reading {
+    min-height: 44px;
+  }
+
+  .chess-app.slides-board.shelf-study .study-continue-reading,
+  .app-mode.slides-board .study-continue-reading {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 11px;
+    width: 100%;
+  }
+  .chess-app.slides-board.shelf-study .app-bottom-actions .bottom-continue span,
+  .app-mode.slides-board .app-bottom-actions .bottom-continue span {
+    /* Bottom bar mirrors dock Next — label as Next, not Move */
+  }
+
+  /* Prose: hide waiting board; reader fills leftover height.
+     puzzle-active keeps the board visible so quizzes are playable on phone. */
+  .chess-app.slides-prose.shelf-study:not(.puzzle-active) .study-board-locked,
+  .app-mode.slides-prose:not(.puzzle-active) .study-board-locked {
+    display: none;
+  }
+  .chess-app.slides-prose.shelf-study:not(.puzzle-active) .board-column:has(.study-board-stage.is-hidden),
+  .app-mode.slides-prose:not(.puzzle-active) .board-column:has(.study-board-stage.is-hidden) {
+    display: none;
+  }
+
+  .chess-app.puzzle-active.shelf-study,
+  .app-mode.puzzle-active {
+    --mobile-board-max: min(100vw - 28px, 46dvh, calc(var(--app-vvh) - 64px - var(--bottom-nav-h) - 160px));
+  }
+  .chess-app.puzzle-active.shelf-study .study-board-stage.is-hidden,
+  .app-mode.puzzle-active .study-board-stage.is-hidden {
+    display: block;
+  }
+  .chess-app.puzzle-active.shelf-study .board-column,
+  .app-mode.puzzle-active .board-column {
+    display: flex !important;
+    flex: 0 0 auto;
+  }
+  .chess-app.puzzle-active.shelf-study .study-side,
+  .app-mode.puzzle-active .study-side {
+    overflow: hidden;
+    min-height: 0;
+  }
+  .chess-app.puzzle-active.shelf-study .puzzle-solve-panel,
+  .app-mode.puzzle-active .puzzle-solve-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .chess-app.puzzle-active.shelf-study .study-board-locked,
+  .app-mode.puzzle-active .study-board-locked {
+    display: none;
+  }
+  .chess-app.slides-prose.shelf-study .study-side,
+  .app-mode.slides-prose .study-side {
+    order: 0;
+    background: transparent;
+    border-radius: 0;
+    padding-top: 0;
+  }
+  .chess-app.slides-prose.shelf-study .study-slides-dock,
+  .app-mode.slides-prose .study-slides-dock {
+    background: #f7f5ef;
+  }
+  .chess-app.dark-mode.slides-prose.shelf-study .study-slides-dock,
+  .app-mode.dark-mode.slides-prose .study-slides-dock {
+    background: #171c18;
+  }
+  .chess-app.slides-prose.shelf-study .study-track-bar,
+  .chess-app.slides-board.shelf-study .study-track-bar,
+  .app-mode .study-track-bar {
+    display: none;
+  }
+  .chess-app.shelf-study .lesson-heading.compact-heading {
+    margin-bottom: 4px;
+  }
+  .chess-app.shelf-study .lesson-heading.compact-heading .eyebrow {
+    font-size: 9px;
+  }
+  .chess-app.shelf-study .workspace,
+  .app-mode .workspace {
+    padding-bottom: 0 !important;
+    height: calc(var(--app-vvh) - 64px);
+    overflow: hidden;
+  }
+
+  /* Tools sheet above dimmed backdrop + story dock; below bottom nav (40) */
+  .chess-app.tools-open .coach-panel,
+  .app-mode.coach-open .coach-panel,
+  .chess-app.tools-open .board-layout .coach-panel,
+  .app-mode.coach-open .board-layout .coach-panel,
+  .app-mode.tools-open .board-layout .coach-panel {
+    position: fixed;
+    z-index: 36;
+    left: 0;
+    right: 0;
+    bottom: var(--bottom-nav-h);
+    max-height: min(52dvh, 420px);
+    overflow: auto;
+    margin: 0;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -10px 28px #20251b22;
+    pointer-events: auto;
+  }
+  .tools-backdrop {
+    z-index: 27;
+    pointer-events: auto;
+  }
+  /* Don’t let the fixed Back/Listen/Next dock steal taps from Tools */
+  .chess-app.tools-open .study-slides-dock,
+  .app-mode.tools-open .study-slides-dock {
+    pointer-events: none;
+    opacity: 0.35;
+  }
+
+  /* Phone study chrome: fewer competing controls */
+  .app-mode .main-nav,
+  .chess-app.shelf-study .main-nav {
+    display: none;
+  }
+  .app-mode .desk-only-tools,
+  .chess-app.shelf-study .desk-only-tools {
+    display: none;
+  }
+  .app-mode .lesson-heading.compact-heading h2,
+  .chess-app.shelf-study .lesson-heading.compact-heading h2 {
+    font-size: 16px;
+    line-height: 1.2;
+    max-width: 18ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-mode .lesson-heading.compact-heading .eyebrow,
+  .chess-app.shelf-study .lesson-heading.compact-heading .eyebrow {
+    max-width: 28ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-mode .opening-hub-banner small,
+  .app-mode .opening-games-empty,
+  .app-mode .tools-book-panel > .opening-games-empty,
+  .chess-app.shelf-study .opening-hub-banner small {
+    display: none;
+  }
+  .app-mode .panel-mode-tabs button,
+  .chess-app.shelf-study .panel-mode-tabs button {
+    min-height: 40px;
+    font-size: 12px;
+  }
+  .app-mode .coach-header,
+  .chess-app.shelf-study .coach-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: inherit;
+    padding-bottom: 8px;
+  }
+  .app-mode .board-tools-wrap,
+  .chess-app.shelf-study .board-tools-wrap {
+    display: none;
+  }
+  .app-mode .study-board-bar .study-board-btn:nth-child(n + 4),
+  .chess-app.shelf-study .study-board-bar .study-board-btn:nth-child(n + 4) {
+    display: none;
+  }
+  .app-bottom-actions.has-slide-dock {
+    justify-content: space-evenly;
+  }
+
+  .chess-app.shelf-study .lesson-heading.compact-heading h2 {
+    font-size: 18px;
+  }
+  .chess-app.shelf-study .lesson-heading.compact-heading p {
+    display: none;
+  }
+  .chess-app.shelf-study .workspace {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: calc(var(--bottom-nav-h) + 12px);
+  }
+
+  /* Decorative layers must not steal taps */
+  .board-bubble-layer,
+  .comment-bubble,
+  .arrow-tail,
+  .arrow-tip,
+  .legal-dot,
+  .capture-ring,
+  .square-mark {
+    pointer-events: none;
+  }
+  .square {
+    touch-action: manipulation;
+  }
+  .board-grid.is-dragging .square {
+    touch-action: none;
+  }
+  /*
+   * touch-action intersects with ancestors. Never put pan-y on .study-side —
+   * it wraps Back/Listen/Next and cancels taps on iOS when the finger wobbles.
+   * Only the actual scroll surfaces may pan.
+   */
+  .study-side,
+  .study-slides,
+  .study-slides-dock,
+  .study-reader-actions,
+  .app-bottom-actions,
+  .topbar,
+  .topbar-chip {
+    touch-action: manipulation;
+  }
+  .study-slides-scroll,
+  .lesson-rail.rail-open {
+    touch-action: pan-y;
+  }
 }

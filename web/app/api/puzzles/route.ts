@@ -6,6 +6,7 @@ import { importedGames, lessons, puzzles, studyNodes } from '@/lib/db/schema'
 import { requireUser } from '@/lib/current-user'
 import { fetchExplorer, verifiedPractical, verifiedTactic } from '@/lib/research/sources'
 import { gradeAndStore } from '@/lib/progress-store'
+import { craftUniqueQuiz } from '@/lib/puzzles/groq-quiz'
 
 type Phase = 'middlegame' | 'endgame'
 
@@ -78,20 +79,35 @@ function parsePromptMeta(prompt: string) {
   return { sourceGame: source, sourceLessonId: sourceLessonId || null, planWhy: plan, phase, opening }
 }
 
-async function openingCandidates(userId: string, opening: string, phase: Phase) {
+type OpeningCandidate = { fen: string; sourceGame: string; sourceLessonId: string | null; planWhy: string }
+
+async function lessonRowsForOpening(userId: string, opening: string, preferLessonId?: string | null) {
+  const preferred = preferLessonId
+    ? await db.select().from(lessons).where(and(eq(lessons.userId, userId), eq(lessons.id, preferLessonId))).limit(1)
+    : []
   const needle = `%${opening}%`
-  const matchingLessons = await db.select().from(lessons).where(and(
-    eq(lessons.userId, userId),
-    or(ilike(lessons.title, needle), ilike(lessons.subtitle, needle), ilike(lessons.copy, needle)),
-  ))
-  if (!matchingLessons.length) return [] as Array<{ fen: string; sourceGame: string; sourceLessonId: string | null; planWhy: string }>
+  const matchingLessons = opening
+    ? await db.select().from(lessons).where(and(
+      eq(lessons.userId, userId),
+      or(ilike(lessons.title, needle), ilike(lessons.subtitle, needle), ilike(lessons.copy, needle)),
+    ))
+    : []
+  const byId = new Map<string, typeof matchingLessons[number]>()
+  for (const row of [...preferred, ...matchingLessons]) byId.set(row.id, row)
+  return [...byId.values()]
+}
+
+async function openingCandidates(userId: string, opening: string, phase: Phase, preferLessonId?: string | null) {
+  const matchingLessons = await lessonRowsForOpening(userId, opening, preferLessonId)
+  if (!matchingLessons.length) return [] as OpeningCandidate[]
 
   const lessonIds = matchingLessons.map((lesson) => lesson.id)
   const nodes = await db.select().from(studyNodes).where(or(...lessonIds.map((id) => eq(studyNodes.lessonId, id))))
 
   const lessonById = new Map(matchingLessons.map((lesson) => [lesson.id, lesson]))
   const unique = new Set<string>()
-  const picked: Array<{ fen: string; sourceGame: string; sourceLessonId: string | null; planWhy: string }> = []
+  const preferred: OpeningCandidate[] = []
+  const others: OpeningCandidate[] = []
   for (const node of nodes) {
     if (unique.has(node.fen)) continue
     if (detectPhase(node.fen) !== phase) continue
@@ -100,11 +116,22 @@ async function openingCandidates(userId: string, opening: string, phase: Phase) 
     const owner = lessonById.get(node.lessonId)
     const sourceGame = owner ? `${owner.title}${owner.subtitle ? ` (${owner.subtitle})` : ''}` : opening
     const planWhy = owner?.takeaway || owner?.copy || `Typical ${phase} plan from ${opening}.`
-    picked.push({ fen: node.fen, sourceGame, sourceLessonId: owner?.id ?? null, planWhy: String(planWhy).slice(0, 260) })
+    const row = { fen: node.fen, sourceGame, sourceLessonId: owner?.id ?? null, planWhy: String(planWhy).slice(0, 260) }
     unique.add(node.fen)
-    if (picked.length >= 22) break
+    if (preferLessonId && node.lessonId === preferLessonId) preferred.push(row)
+    else others.push(row)
+    if (preferred.length + others.length >= 28) break
   }
-  return picked
+  return [...preferred, ...others].slice(0, 22)
+}
+
+async function relatedMaterialsFor(userId: string, opening: string, preferLessonId?: string | null) {
+  const rows = await lessonRowsForOpening(userId, opening, preferLessonId)
+  return rows.slice(0, 5).map((lesson) => ({
+    id: lesson.id,
+    title: lesson.title,
+    subtitle: lesson.subtitle || undefined,
+  }))
 }
 
 function seedSansFor(opening: string) {
@@ -213,6 +240,148 @@ export async function POST(request: Request) {
     puzzleId?: string
     opening?: string
     phase?: Phase | 'any'
+    intent?: 'generate' | 'book-progress' | 'unique-quiz'
+    unique?: boolean
+    lessonTitle?: string
+    lessonCopy?: string
+    takeaway?: string
+    bookPuzzle?: {
+      id: string
+      fen: string
+      solution: string[]
+      prompt: string
+      opening?: string | null
+      sourceGame?: string | null
+      sourceLessonId?: string | null
+      planWhy?: string | null
+    }
+  }
+  if (body.intent === 'unique-quiz' || body.unique) {
+    const user = await requireUser()
+    const fen = body.fen ? validateFen(body.fen) : null
+    if (!fen) return Response.json({ error: 'That position is not legal.' }, { status: 400 })
+    const preferLessonId = body.lessonId || null
+    let craftFen = fen
+    let sourceLessonId = preferLessonId
+    let lessonTitle = body.lessonTitle || ''
+    let lessonCopy = body.lessonCopy || ''
+    let takeaway = body.takeaway || ''
+    const requestedOpening = (body.opening || '').trim()
+    const requestedPhase = body.phase === 'endgame' ? 'endgame' : 'middlegame'
+
+    // Prefer a deeper study node from the chapter when available.
+    if (preferLessonId || requestedOpening) {
+      const candidates = await openingCandidates(user.id, requestedOpening || 'Opening', requestedPhase, preferLessonId)
+      const pick = candidates[Math.floor(Math.random() * Math.min(candidates.length, 8))] || candidates[0]
+      if (pick) {
+        craftFen = pick.fen
+        sourceLessonId = pick.sourceLessonId || preferLessonId
+        lessonTitle = pick.sourceGame || lessonTitle
+        takeaway = pick.planWhy || takeaway
+      }
+    }
+
+    if (preferLessonId && (!lessonTitle || !takeaway)) {
+      const [owned] = await db.select().from(lessons).where(and(eq(lessons.userId, user.id), eq(lessons.id, preferLessonId))).limit(1)
+      if (owned) {
+        lessonTitle = lessonTitle || owned.title
+        lessonCopy = lessonCopy || owned.copy
+        takeaway = takeaway || owned.takeaway
+      }
+    }
+
+    const crafted = await craftUniqueQuiz({
+      userId: user.id,
+      fen: craftFen,
+      opening: requestedOpening || lessonTitle || 'Study line',
+      phase: requestedPhase,
+      lessonTitle,
+      lessonCopy,
+      takeaway,
+      sourceLessonId,
+    })
+    if (!crafted.puzzle) {
+      return Response.json({
+        puzzle: null,
+        relatedMaterials: preferLessonId ? [{ id: preferLessonId, title: lessonTitle || 'Current chapter' }] : [],
+        message: crafted.unavailable || 'Could not craft a unique quiz.',
+        quota: crafted.quota,
+      })
+    }
+    await db.insert(puzzles).values({
+      id: crafted.puzzle.id,
+      userId: user.id,
+      lessonId: sourceLessonId ?? preferLessonId ?? null,
+      fen: crafted.puzzle.fen,
+      solution: crafted.puzzle.solution,
+      prompt: promptWithMeta({
+        phase: crafted.puzzle.phase || requestedPhase,
+        opening: crafted.puzzle.opening || requestedOpening || 'Study',
+        sourceGame: crafted.puzzle.sourceGame || lessonTitle || 'Your position',
+        sourceLessonId,
+        planWhy: crafted.tip || crafted.puzzle.planWhy || '',
+      }),
+      verified: true,
+      origin: 'generated',
+    })
+    return Response.json({
+      puzzle: {
+        ...crafted.puzzle,
+        rewardLine: crafted.rewardLine,
+        tip: crafted.tip,
+      },
+      relatedMaterials: sourceLessonId
+        ? [{ id: sourceLessonId, title: lessonTitle || 'Study material', subtitle: takeaway?.slice(0, 80) }]
+        : [],
+      message: crafted.message || 'Unique quiz ready.',
+      rewardLine: crafted.rewardLine,
+      tip: crafted.tip,
+      quota: crafted.quota,
+    })
+  }
+  if (body.intent === 'book-progress' && body.bookPuzzle) {
+    const user = await requireUser()
+    const book = body.bookPuzzle
+    const fen = validateFen(book.fen)
+    if (!fen || !book.solution?.length) return Response.json({ error: 'Missing puzzle.' }, { status: 400 })
+    const existing = await db.select().from(puzzles).where(and(eq(puzzles.userId, user.id), eq(puzzles.fen, fen))).limit(1)
+    let puzzleId = existing[0]?.id
+    if (!puzzleId) {
+      puzzleId = book.id.startsWith('book:') ? crypto.randomUUID() : book.id
+      const phase = detectPhase(fen)
+      const prompt = promptWithMeta({
+        phase,
+        opening: book.opening || 'Chapter puzzle',
+        sourceGame: book.sourceGame || 'Chapter material',
+        sourceLessonId: book.sourceLessonId,
+        planWhy: book.planWhy || book.prompt,
+      })
+      await db.insert(puzzles).values({
+        id: puzzleId,
+        userId: user.id,
+        lessonId: body.lessonId || book.sourceLessonId || null,
+        fen,
+        solution: book.solution,
+        prompt,
+        verified: true,
+        origin: 'authored',
+      })
+    }
+    if (!body.san) {
+      return Response.json({ ok: true, puzzleId, saved: true })
+    }
+    try {
+      const graded = await gradeAndStore({
+        userId: user.id,
+        fen,
+        san: body.san,
+        puzzleId,
+        lessonId: body.lessonId || book.sourceLessonId || null,
+      })
+      return Response.json({ ...graded, puzzleId, sourceLessonId: book.sourceLessonId || null })
+    } catch (error) {
+      return Response.json({ error: error instanceof Error ? error.message : 'Could not save progress.' }, { status: 400 })
+    }
   }
   if (body.san) {
     const user = await requireUser()
@@ -244,12 +413,13 @@ export async function POST(request: Request) {
   const user = await requireUser()
   const requestedOpening = (body.opening || '').trim()
   const requestedPhase = body.phase === 'endgame' ? 'endgame' : 'middlegame'
+  const preferLessonId = body.lessonId || null
   // Opening training asks for practical plans; bare-position requests still require a verified tactic.
   const usePractical = Boolean(requestedOpening)
 
   let selectedFen: string | null = null
   let sourceGame = requestedOpening || 'Current position'
-  let sourceLessonId: string | null = null
+  let sourceLessonId: string | null = preferLessonId
   let planWhy = `Find the practical ${requestedPhase} move from this position.`
   let openingLabel = requestedOpening || 'Current position'
   let report: Awaited<ReturnType<typeof verifiedPractical>>['report'] | null = null
@@ -267,7 +437,7 @@ export async function POST(request: Request) {
       if (!verdict.move) return false
       selectedFen = candidate.fen
       sourceGame = candidate.sourceGame
-      sourceLessonId = candidate.sourceLessonId
+      sourceLessonId = candidate.sourceLessonId || preferLessonId
       planWhy = candidate.planWhy
       openingLabel = candidate.openingLabel || requestedOpening || openingLabel
       report = verdict.report
@@ -278,7 +448,7 @@ export async function POST(request: Request) {
     if (!verdict.tactic) return false
     selectedFen = candidate.fen
     sourceGame = candidate.sourceGame
-    sourceLessonId = candidate.sourceLessonId
+    sourceLessonId = candidate.sourceLessonId || preferLessonId
     planWhy = candidate.planWhy
     openingLabel = candidate.openingLabel || requestedOpening || openingLabel
     report = verdict.report
@@ -286,8 +456,9 @@ export async function POST(request: Request) {
     return true
   }
 
+  // Prefer puzzles drawn from the chapter the student is studying right now, then the opening family.
   if (requestedOpening) {
-    const candidates = await openingCandidates(user.id, requestedOpening, requestedPhase)
+    const candidates = await openingCandidates(user.id, requestedOpening, requestedPhase, preferLessonId)
     for (const candidate of candidates) {
       if (await tryCandidate({ ...candidate, openingLabel: requestedOpening })) break
     }
@@ -295,23 +466,29 @@ export async function POST(request: Request) {
     if (!selectedFen) {
       const online = await onlineOpeningCandidates(requestedOpening, requestedPhase)
       for (const candidate of online) {
-        if (await tryCandidate(candidate)) break
+        if (await tryCandidate({
+          ...candidate,
+          sourceLessonId: candidate.sourceLessonId || preferLessonId,
+        })) break
       }
     }
-  } else {
+  } else if (!selectedFen) {
     await tryCandidate({
       fen,
       sourceGame: 'Current position',
-      sourceLessonId: null,
+      sourceLessonId: preferLessonId,
       planWhy: `Find the practical ${requestedPhase} move from this position.`,
       openingLabel: 'Current position',
     })
   }
 
+  const relatedMaterials = await relatedMaterialsFor(user.id, requestedOpening || openingLabel, preferLessonId)
+
   if (!selectedFen || !solutionSan || !report) {
     return Response.json({
       puzzle: null,
       engine: report,
+      relatedMaterials,
       message: requestedOpening
         ? `No verified ${requestedPhase} plan found for ${requestedOpening} yet. Try another opening or phase.`
         : 'No verified tactic in this position.',
@@ -324,26 +501,22 @@ export async function POST(request: Request) {
   await db.insert(puzzles).values({
     id,
     userId: user.id,
-    lessonId: body.lessonId ?? null,
+    lessonId: preferLessonId ?? sourceLessonId ?? null,
     fen: selectedFen,
     solution: [solutionSan],
     prompt,
     verified: true,
     origin: 'generated',
   })
-  if (body.lessonId) {
-    const [owned] = await db.select().from(puzzles).where(and(eq(puzzles.id, id), eq(puzzles.userId, user.id))).limit(1)
-    if (!owned) {
-      return Response.json({
-        puzzle: { id: null, fen: selectedFen, prompt, solution: [solutionSan], origin: 'generated', phase, opening: openingLabel, sourceGame, sourceLessonId, planWhy },
-        engine: report,
-        message: '',
-      })
-    }
-  }
+  const message = preferLessonId && sourceLessonId === preferLessonId
+    ? `From your current chapter · ${openingLabel} · ${phase}`
+    : requestedOpening
+      ? `${requestedOpening} · ${phase} puzzle loaded.`
+      : ''
   return Response.json({
     puzzle: { id, fen: selectedFen, prompt, solution: [solutionSan], origin: 'generated', phase, opening: openingLabel, sourceGame, sourceLessonId, planWhy },
     engine: report,
-    message: requestedOpening ? `${requestedOpening} · ${phase} puzzle loaded.` : '',
+    relatedMaterials,
+    message,
   })
 }

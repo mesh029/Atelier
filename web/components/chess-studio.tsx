@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Chess } from 'chess.js'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLiveEval } from '@/hooks/use-live-eval'
 import {
   addArrow,
@@ -35,7 +35,7 @@ import {
 } from '@atelier/chess'
 import type { MiddlegamePlan } from '@/lib/research/plan-types'
 import { activePlanLine, planKey, planPlainWords } from '@/lib/research/plan-types'
-import { ArrowLeft, ArrowRight, AudioLines, BookOpen, Compass, FlipVertical2, Gauge, GraduationCap, PanelRight, Moon, Monitor, Pause, Play, RefreshCw, Settings2, Smartphone, Sparkles, Sun, Undo2, Volume2, VolumeX, WandSparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, AudioLines, BookOpen, Compass, FlipVertical2, GraduationCap, PanelRight, Moon, Monitor, Pause, Play, RefreshCw, Settings2, Smartphone, Sparkles, Sun, Undo2, Volume2, VolumeX, WandSparkles } from 'lucide-react'
 import { recordChessProgress } from '@/app/actions/progress'
 import type { ChessProgress } from '@/lib/progress'
 import { ChessBoard, type BoardTheme, type PieceStyle, type PieceTheme } from '@/components/chess-board'
@@ -50,14 +50,25 @@ import {
   lessonsForKind,
   studyEyebrowForLesson,
 } from '@/lib/openings/books'
-import { playCheerSound, playFinishSound, playStepSound } from '@/lib/study/kid-sounds'
+import { playCheerSound, playFinishSound, playStepSound, playStreakSound, playTryAgainSound } from '@/lib/study/kid-sounds'
 import { prepareStudyVoices, speakStudyNote, stopStudyVoice } from '@/lib/study/study-voice'
 import { studyReaderPayload } from '@/lib/study/reader-copy'
 import { isChapterSlidesComplete, resolveSlideCurriculum } from '@/lib/study/slide-curriculum'
+import {
+  detectCompactViewport,
+  readStoredLayoutMode,
+  resolveMobileApp,
+  storeLayoutMode,
+  syncVisualViewportVars,
+  type LayoutMode,
+} from '@/lib/ui/compact-viewport'
 import { SLIDE_CATALOG } from '@/lib/study/slide-catalog'
 import { StudySlides } from '@/components/study-slides'
 import { PuzzleSolvePanel, nextBookPuzzle } from '@/components/puzzle-desk'
-import { gradeBookPuzzle, type BookPuzzle } from '@/lib/puzzles/book-puzzles'
+import { bookPuzzlesForChapter, gradeBookPuzzle, type BookPuzzle } from '@/lib/puzzles/book-puzzles'
+import { lessonLinksForTitle, primaryLessonIdForTitle } from '@/lib/puzzles/material-links'
+import { markPuzzleSolved, readSavedPuzzleIds, togglePuzzleSaved } from '@/lib/puzzles/progress-local'
+import { bumpQuizStreak, readQuizStreak, resetQuizStreak } from '@/lib/puzzles/quiz-streak'
 
 const boardThemes: { id: BoardTheme; label: string; light: string; dark: string }[] = [
   { id: 'meadow', label: 'Meadow', light: '#eeeed2', dark: '#55713d' },
@@ -158,7 +169,9 @@ export function ChessStudio({
   const [legalTargets, setLegalTargets] = useState<Square[]>([])
   const [flipped, setFlipped] = useState(false)
   const [darkMode, setDarkMode] = useState(false)
-  const [mobileApp, setMobileApp] = useState(false)
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>('auto')
+  const [compactViewport, setCompactViewport] = useState(false)
+  const mobileApp = resolveMobileApp(layoutMode, compactViewport)
   const [railOpen, setRailOpen] = useState(false)
   const [coachOpen, setCoachOpen] = useState(false)
   const [showEvalBar, setShowEvalBar] = useState(false)
@@ -183,7 +196,13 @@ export function ChessStudio({
   const [trainingPhase, setTrainingPhase] = useState<'middlegame' | 'endgame'>('middlegame')
   const [trainingSource, setTrainingSource] = useState('')
   const [trainingSourceLessonId, setTrainingSourceLessonId] = useState<string | null>(null)
+  const [trainingRelatedMaterials, setTrainingRelatedMaterials] = useState<{ id: string; title: string; subtitle?: string }[]>([])
+  const [generatingPuzzle, setGeneratingPuzzle] = useState(false)
+  const [savedPuzzleIds, setSavedPuzzleIds] = useState<string[]>([])
+  const [quizStreak, setQuizStreak] = useState(0)
+  const [quizReward, setQuizReward] = useState<{ title: string; detail: string; stars: number } | null>(null)
   const [trainingPlanWhy, setTrainingPlanWhy] = useState('')
+  const [trainingRewardLine, setTrainingRewardLine] = useState('')
   const [progress, setProgress] = useState(initialProgress)
   const [progressNotice, setProgressNotice] = useState('')
   const [researchText, setResearchText] = useState('')
@@ -197,7 +216,11 @@ export function ChessStudio({
   const [celebrate, setCelebrate] = useState(false)
   const [slideIndex, setSlideIndex] = useState(0)
   const [unlockedBoardIds, setUnlockedBoardIds] = useState<string[]>([])
+  const [visitedPuzzleIds, setVisitedPuzzleIds] = useState<string[]>([])
+  const [chapterSolvedPuzzleIds, setChapterSolvedPuzzleIds] = useState<string[]>([])
+  const [puzzleMissCount, setPuzzleMissCount] = useState(0)
   const [boardModuleComplete, setBoardModuleComplete] = useState(false)
+  const [puzzleModuleComplete, setPuzzleModuleComplete] = useState(false)
   const [classMode, setClassMode] = useState(false)
   const [soundOn, setSoundOn] = useState(true)
   const [voiceOn, setVoiceOn] = useState(false)
@@ -235,8 +258,21 @@ export function ChessStudio({
     [lesson],
   )
   const currentSlide = curriculum?.slides[slideIndex] ?? null
-  /** Without a slide deck, the board stays available; with slides, only board modules unlock it. */
-  const boardUnlocked = !curriculum || Boolean(currentSlide && currentSlide.kind === 'board')
+  const puzzleDeskOpen = Boolean(bookPuzzle || (mode === 'training' && puzzle))
+  /** Without a slide deck, the board stays available; with slides, board modules + active puzzles unlock it. */
+  const boardUnlocked = !curriculum
+    || puzzleDeskOpen
+    || Boolean(currentSlide && currentSlide.kind === 'board')
+  const chapterPuzzleSet = useMemo(() => {
+    if (!lesson) return [] as BookPuzzle[]
+    return bookPuzzlesForChapter(lesson.title)
+  }, [lesson])
+  const requiredChapterSolves = useMemo(() => {
+    const slideReq = currentSlide?.kind === 'puzzle' ? currentSlide.requirePuzzleSolves : undefined
+    const fromSlide = curriculum?.slides.find((s) => s.kind === 'puzzle')?.requirePuzzleSolves
+    const need = slideReq ?? fromSlide ?? Math.min(3, Math.max(1, chapterPuzzleSet.length))
+    return Math.min(need, Math.max(1, chapterPuzzleSet.length || need))
+  }, [chapterPuzzleSet.length, curriculum, currentSlide])
   const activeTopicId = lesson ? topicIdForLesson(lesson) : 'bird'
   const activeTopic = topicById(activeTopicId)
   const chapterKind = lesson ? chapterKindForLesson(lesson) : 'book-chapter'
@@ -256,13 +292,22 @@ export function ChessStudio({
   useEffect(() => {
     setSlideIndex(0)
     setUnlockedBoardIds([])
+    setVisitedPuzzleIds([])
+    setChapterSolvedPuzzleIds([])
+    setPuzzleMissCount(0)
     setBoardModuleComplete(false)
+    setPuzzleModuleComplete(false)
     setCelebrate(false)
   }, [lessonId, curriculum?.id])
 
   useEffect(() => {
     if (!currentSlide || currentSlide.kind !== 'board') return
     setUnlockedBoardIds((ids) => (ids.includes(currentSlide.id) ? ids : [...ids, currentSlide.id]))
+  }, [currentSlide])
+
+  useEffect(() => {
+    if (!currentSlide || currentSlide.kind !== 'puzzle') return
+    setVisitedPuzzleIds((ids) => (ids.includes(currentSlide.id) ? ids : [...ids, currentSlide.id]))
   }, [currentSlide])
 
   useEffect(() => {
@@ -278,6 +323,9 @@ export function ChessStudio({
       setClassMode(window.localStorage.getItem('atelier-class-mode') === '1')
       setSoundOn(window.localStorage.getItem('atelier-kid-sound') !== '0')
       setVoiceOn(window.localStorage.getItem('atelier-study-voice') === '1')
+      setLayoutMode(readStoredLayoutMode())
+      setSavedPuzzleIds(readSavedPuzzleIds())
+      setQuizStreak(readQuizStreak().streak)
       prepareStudyVoices()
     } catch { /* ignore */ }
     setPrefsReady(true)
@@ -289,12 +337,37 @@ export function ChessStudio({
   }, [darkMode, prefsReady])
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return undefined
-    const media = window.matchMedia('(max-width: 800px)')
-    const sync = () => setMobileApp(media.matches)
+    if (!prefsReady) return
+    storeLayoutMode(layoutMode)
+  }, [layoutMode, prefsReady])
+
+  // Auto phone/desktop layout from live viewport + touch capability (before paint).
+  useLayoutEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const sync = () => {
+      syncVisualViewportVars(window)
+      setCompactViewport(detectCompactViewport(window))
+    }
     sync()
-    media.addEventListener?.('change', sync)
-    return () => media.removeEventListener?.('change', sync)
+    const mqNarrow = window.matchMedia('(max-width: 900px)')
+    const mqTouch = window.matchMedia('(hover: none) and (pointer: coarse)')
+    const mqShort = window.matchMedia('(max-height: 820px)')
+    mqNarrow.addEventListener?.('change', sync)
+    mqTouch.addEventListener?.('change', sync)
+    mqShort.addEventListener?.('change', sync)
+    window.addEventListener('resize', sync)
+    window.addEventListener('orientationchange', sync)
+    window.visualViewport?.addEventListener('resize', sync)
+    window.visualViewport?.addEventListener('scroll', sync)
+    return () => {
+      mqNarrow.removeEventListener?.('change', sync)
+      mqTouch.removeEventListener?.('change', sync)
+      mqShort.removeEventListener?.('change', sync)
+      window.removeEventListener('resize', sync)
+      window.removeEventListener('orientationchange', sync)
+      window.visualViewport?.removeEventListener('resize', sync)
+      window.visualViewport?.removeEventListener('scroll', sync)
+    }
   }, [])
 
   useEffect(() => {
@@ -395,15 +468,27 @@ export function ChessStudio({
     if (!playing) return undefined
     let cancelled = false
     let timer = 0
+    let stepping = false
+    const clearTimer = () => {
+      if (timer) {
+        window.clearTimeout(timer)
+        timer = 0
+      }
+    }
     const schedule = (ms: number, fn: () => void) => {
+      clearTimer()
       timer = window.setTimeout(fn, ms)
     }
+    // One ply at a time — never queue the next step until this one has settled on screen.
     const run = () => {
+      if (cancelled || stepping) return
+      stepping = true
       setSession((current) => {
         const next = forward(current)
         if (next === current || (next.index === current.index && next.path.length === current.path.length)) {
-          Promise.resolve().then(() => {
+          queueMicrotask(() => {
             if (cancelled) return
+            stepping = false
             setPlaying(false)
             setBoardModuleComplete(true)
             if (curriculum) {
@@ -420,32 +505,46 @@ export function ChessStudio({
         }
         const landed = currentNode(next)
         const hasNote = nodeHasAuthorNote(landed.comment, landed.notes)
-        const wait = voiceOn && hasNote ? 0 : hasNote ? 2200 : 900
-        Promise.resolve().then(() => {
-          if (cancelled) return
+        // One piece flies (~340ms), then a clear beat before the next ply.
+        const settleMs = 2100
+        const noteMs = 3200
+        queueMicrotask(() => {
+          if (cancelled) {
+            stepping = false
+            return
+          }
           setBubbleDismissed(false)
           if (soundOn && hasNote) playCheerSound()
           else if (soundOn) playStepSound()
+          const afterStep = (delay: number) => {
+            schedule(delay, () => {
+              stepping = false
+              run()
+            })
+          }
           if (voiceOn && hasNote) {
             const note = (landed.comment || '').replace(/\s+/g, ' ').trim()
             speakStudyNote({
               text: note,
               force: true,
               preferCloud: true,
-              onEnd: () => { if (!cancelled) schedule(450, run) },
-              onError: () => { if (!cancelled) schedule(2200, run) },
+              onEnd: () => { if (!cancelled) afterStep(550) },
+              onError: () => { if (!cancelled) afterStep(noteMs) },
             })
           } else {
-            schedule(wait || 900, run)
+            afterStep(hasNote ? noteMs : settleMs)
           }
         })
         return next
       })
     }
-    schedule(700, run)
+    schedule(600, () => {
+      stepping = false
+      run()
+    })
     return () => {
       cancelled = true
-      window.clearTimeout(timer)
+      clearTimer()
       stopStudyVoice()
     }
   }, [playing, soundOn, voiceOn, curriculum])
@@ -663,12 +762,14 @@ export function ChessStudio({
     setRailOpen(false)
   }
 
-  function finishChapterIfReady(nextSlideIndex: number, boards: string[]) {
+  function finishChapterIfReady(nextSlideIndex: number, boards: string[], puzzles: string[], puzzleDone = puzzleModuleComplete) {
     if (!curriculum) return false
     const ready = isChapterSlidesComplete({
       curriculum,
       slideIndex: nextSlideIndex,
       unlockedBoardIds: boards,
+      visitedPuzzleIds: puzzles,
+      puzzleModuleComplete: puzzleDone,
     })
     if (!ready) return false
     setCelebrate(true)
@@ -677,22 +778,70 @@ export function ChessStudio({
     return true
   }
 
+  function markChapterPuzzleSolved(puzzleId: string) {
+    setChapterSolvedPuzzleIds((ids) => {
+      if (ids.includes(puzzleId)) return ids
+      const next = [...ids, puzzleId]
+      if (next.length >= requiredChapterSolves) {
+        setPuzzleModuleComplete(true)
+        setCheer(`Chapter quizzes cleared ${next.length}/${requiredChapterSolves} ★`)
+        if (soundOn) playCheerSound()
+      } else {
+        setCheer(`Quiz progress ${next.length}/${requiredChapterSolves} — keep going`)
+      }
+      return next
+    })
+  }
+
+  function exitPuzzleDeskToChapter() {
+    setBookPuzzle(null)
+    setPuzzle(null)
+    setTrainingSolved(false)
+    setTrainingFeedback('')
+    setPuzzleHintLevel(0)
+    setPuzzleMissCount(0)
+    setTrainingRelatedMaterials([])
+    setQuizReward(null)
+    setSession(createSession(initialTree))
+    enterMode('book')
+    setMode('book')
+    setShelfBrowse(false)
+    setRailOpen(false)
+    setToolsOpen(false)
+    setCoachOpen(false)
+    if (curriculum) {
+      const puzzleIdx = curriculum.slides.findIndex((s) => s.kind === 'puzzle')
+      if (puzzleIdx >= 0) setSlideIndex(puzzleIdx)
+    }
+    const solved = chapterSolvedPuzzleIds.length
+    if (puzzleModuleComplete || solved >= requiredChapterSolves) {
+      setCheer(`Back to chapter — quizzes ${Math.max(solved, requiredChapterSolves)}/${requiredChapterSolves} done ★`)
+    } else {
+      setCheer(`Back to chapter — solve ${requiredChapterSolves - solved} more to unlock`)
+    }
+  }
+
   function advanceSlide() {
     if (!curriculum) return
     const last = curriculum.slides.length - 1
     if (slideIndex >= last) {
-      finishChapterIfReady(slideIndex, unlockedBoardIds)
+      finishChapterIfReady(slideIndex, unlockedBoardIds, visitedPuzzleIds)
       return
     }
     const nextIndex = slideIndex + 1
     setSlideIndex(nextIndex)
     setBoardModuleComplete(false)
+    setPuzzleModuleComplete(false)
     setCelebrate(false)
     const next = curriculum.slides[nextIndex]
     if (next?.kind === 'board') {
       setUnlockedBoardIds((ids) => (ids.includes(next.id) ? ids : [...ids, next.id]))
       setSession(createSession(initialTree))
       setCheer('Board unlocked ★')
+      if (soundOn) playCheerSound()
+    } else if (next?.kind === 'puzzle') {
+      setVisitedPuzzleIds((ids) => (ids.includes(next.id) ? ids : [...ids, next.id]))
+      setCheer('Chapter puzzles unlocked ★')
       if (soundOn) playCheerSound()
     } else if (soundOn) {
       playStepSound()
@@ -705,6 +854,33 @@ export function ChessStudio({
     setCheer('Continuing the chapter slides…')
     if (soundOn) playCheerSound()
     advanceSlide()
+  }
+
+  function continueReadingFromPuzzle() {
+    if (chapterSolvedPuzzleIds.length < requiredChapterSolves && chapterPuzzleSet.length > 0) {
+      setCheer(`Solve ${requiredChapterSolves - chapterSolvedPuzzleIds.length} more chapter quiz${requiredChapterSolves - chapterSolvedPuzzleIds.length === 1 ? '' : 'zes'} first`)
+      openChapterPuzzles()
+      return
+    }
+    setPuzzleModuleComplete(true)
+    setCheer('Continuing after puzzles…')
+    if (soundOn) playCheerSound()
+    advanceSlide()
+  }
+
+  function openChapterPuzzles() {
+    if (!lesson) return
+    const related = chapterPuzzleSet.length ? chapterPuzzleSet : bookPuzzlesForChapter(lesson.title)
+    if (currentSlide?.kind === 'puzzle') {
+      setVisitedPuzzleIds((ids) => (ids.includes(currentSlide.id) ? ids : [...ids, currentSlide.id]))
+    }
+    if (related[0]) {
+      const nextUnsolved = related.find((p) => !chapterSolvedPuzzleIds.includes(p.id)) || related[0]
+      startBookPuzzle(nextUnsolved)
+      setCheer(`Chapter set: ${chapterSolvedPuzzleIds.length}/${requiredChapterSolves} solved · ${related.length} quizzes`)
+      return
+    }
+    setCheer('No chapter quizzes linked yet — continue the board line, then check back')
   }
 
   function stepBack() {
@@ -758,7 +934,15 @@ export function ChessStudio({
 
     if (curriculum) {
       const onBoard = currentSlide?.kind === 'board'
+      const onPuzzle = currentSlide?.kind === 'puzzle'
       const needBoard = Boolean(onBoard && currentSlide?.requireBoardComplete && !boardModuleComplete)
+      const needPuzzle = Boolean(onPuzzle && currentSlide?.requirePuzzleVisit && !puzzleModuleComplete)
+
+      if (needPuzzle) {
+        setCheer(`Solve ${requiredChapterSolves - chapterSolvedPuzzleIds.length} chapter quiz${requiredChapterSolves - chapterSolvedPuzzleIds.length === 1 ? '' : 'zes'} to continue`)
+        openChapterPuzzles()
+        return
+      }
 
       if (needBoard) {
         setSession((current) => {
@@ -785,9 +969,8 @@ export function ChessStudio({
         return
       }
 
-      if (onBoard) {
-        setBoardModuleComplete(true)
-      }
+      if (onBoard) setBoardModuleComplete(true)
+      if (onPuzzle && chapterSolvedPuzzleIds.length >= requiredChapterSolves) setPuzzleModuleComplete(true)
       advanceSlide()
       return
     }
@@ -1047,23 +1230,39 @@ export function ChessStudio({
 
   function startBookPuzzle(nextPuzzle: BookPuzzle) {
     // Keep the solution off the board until the user finds it — grade against bookPuzzle.solution.
-    let tree = createTree(nextPuzzle.chapterTitle, nextPuzzle.chapterSubtitle, nextPuzzle.fen)
+    const linkedLessonId = nextPuzzle.sourceLessonId
+      || primaryLessonIdForTitle(lessons, nextPuzzle.chapterTitle)
+      || savedId
+      || lessonId
+      || null
+    const linked = {
+      ...nextPuzzle,
+      sourceLessonId: linkedLessonId,
+      sourceGame: nextPuzzle.sourceGame || nextPuzzle.chapterTitle,
+    }
+    let tree = createTree(linked.chapterTitle, linked.chapterSubtitle, linked.fen)
     tree = updateNode(tree, tree.rootId, {
-      comment: `${nextPuzzle.prompt}\n\n${nextPuzzle.hints[0]}`.slice(0, 1400),
+      comment: `${linked.prompt}\n\n${linked.hints[0]}`.slice(0, 1400),
     })
-    setBookPuzzle(nextPuzzle)
-    setPuzzle(nextPuzzle)
+    setBookPuzzle(linked)
+    setPuzzle(linked)
     setPuzzleHintLevel(0)
     setTrainingSolved(false)
     setTrainingFeedback('')
+    setTrainingRelatedMaterials(lessonLinksForTitle(lessons, linked.chapterTitle))
+    setTrainingSource(linked.chapterTitle)
+    setTrainingSourceLessonId(linkedLessonId)
+    setTrainingPlanWhy(linked.planWhy || linked.hints[1] || '')
+    setPuzzleMissCount(0)
     setMoveFeedback(null)
     setWrongSquares([])
     setHintSquare(null)
     setCelebrate(false)
+    setQuizReward(null)
     setSampleGameLabel(null)
     repertoireSessionRef.current = null
     setSession(createSession(tree))
-    setFlipped(nextPuzzle.sideToMove === 'b')
+    setFlipped(linked.sideToMove === 'b')
     // Chapter puzzles are curriculum — allow them even in class mode.
     enterMode('training', { allowInClass: true })
     setMode('training')
@@ -1072,7 +1271,26 @@ export function ChessStudio({
     setCoachOpen(false)
     setShelfBrowse(false)
     setRailOpen(false)
-    setCheer(nextPuzzle.sideToMove === 'w' ? 'White to move — find the chapter idea.' : 'Black to move — find the chapter idea.')
+    focusBoard()
+    setCheer(linked.sideToMove === 'w' ? 'White to move — find the chapter idea.' : 'Black to move — find the chapter idea.')
+    void fetch('/api/puzzles', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        intent: 'book-progress',
+        lessonId: linkedLessonId || undefined,
+        bookPuzzle: {
+          id: linked.id,
+          fen: linked.fen,
+          solution: linked.solution,
+          prompt: linked.prompt,
+          opening: linked.opening,
+          sourceGame: linked.chapterTitle,
+          sourceLessonId: linkedLessonId,
+          planWhy: linked.planWhy || linked.hints[1],
+        },
+      }),
+    }).catch(() => undefined)
   }
 
   function resetBookPuzzleBoard() {
@@ -1096,20 +1314,73 @@ export function ChessStudio({
         const next = playUserMove(session, from, to) || playSanMove(session, playedSan)
         if (next) setSession(next)
         setTrainingSolved(true)
+        const streakInfo = bumpQuizStreak()
+        setQuizStreak(streakInfo.streak)
+        const rewardTitle = streakInfo.streak >= 5
+          ? `On fire — ${streakInfo.streak} in a row!`
+          : streakInfo.streak >= 3
+            ? `Streak ×${streakInfo.streak} ★★★`
+            : `Nailed it — ${playedSan}`
+        const rewardDetail = bookPuzzle.hints[2] || bookPuzzle.planWhy || grade.feedback
         setTrainingFeedback(grade.feedback)
-        setMoveFeedback({ kind: 'good', title: `Solved — ${playedSan}`, detail: bookPuzzle.hints[2] })
-        setCheer('Chapter idea found ★')
-        if (soundOn) playCheerSound()
+        setTrainingRewardLine(rewardTitle)
+        setQuizReward({ title: rewardTitle, detail: rewardDetail, stars: Math.min(5, streakInfo.streak) })
+        setMoveFeedback({ kind: 'good', title: rewardTitle, detail: rewardDetail })
+        setCheer(rewardTitle)
+        if (streakInfo.streak >= 3) setCelebrate(true)
+        if (soundOn) playStreakSound(streakInfo.streak >= 5 ? 3 : streakInfo.streak >= 3 ? 2 : 1)
+        markPuzzleSolved(bookPuzzle.id)
+        markChapterPuzzleSolved(bookPuzzle.id)
+        setPuzzleMissCount(0)
+        window.setTimeout(() => setQuizReward(null), 3200)
+        void fetch('/api/puzzles', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            intent: 'book-progress',
+            lessonId: bookPuzzle.sourceLessonId || savedId || lessonId || undefined,
+            san: playedSan,
+            bookPuzzle: {
+              id: bookPuzzle.id,
+              fen: bookPuzzle.fen,
+              solution: bookPuzzle.solution,
+              prompt: bookPuzzle.prompt,
+              opening: bookPuzzle.opening,
+              sourceGame: bookPuzzle.chapterTitle,
+              sourceLessonId: bookPuzzle.sourceLessonId,
+              planWhy: bookPuzzle.planWhy || bookPuzzle.hints[1],
+            },
+          }),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.progress) setProgress(data.progress)
+          })
+          .catch(() => undefined)
       } else {
         setWrongSquares([from, to])
         if (bookPuzzle.hintSquare) setHintSquare(bookPuzzle.hintSquare as Square)
-        setTrainingFeedback(grade.feedback)
+        const freeTip = grade.tip || bookPuzzle.planWhy || bookPuzzle.hints[Math.min(puzzleHintLevel, 2)] || bookPuzzle.hints[0]
+        const nextMisses = puzzleMissCount + 1
+        setPuzzleMissCount(nextMisses)
+        const warn = nextMisses >= 3
+          ? `Warning: ${nextMisses} misses — replay the board section or take the tip.`
+          : nextMisses >= 2
+            ? `Careful — ${nextMisses} misses. Tip unlocked; stay with the chapter idea.`
+            : `Try again — free tip unlocked.`
+        const detail = `${warn} ${freeTip}`
+        setTrainingFeedback(detail)
+        setTrainingPlanWhy(freeTip)
+        setPuzzleHintLevel((level) => Math.max(level, 1))
+        resetQuizStreak()
+        setQuizStreak(0)
         setMoveFeedback({
           kind: 'wrong',
-          title: `${playedSan} isn’t the chapter move`,
-          detail: puzzleHintLevel > 0 ? bookPuzzle.hints[Math.min(puzzleHintLevel - 1, 2)] : 'Take a hint from the chapter, then try again.',
+          title: nextMisses >= 3 ? 'Warning' : 'Try again',
+          detail,
         })
-        if (soundOn) playStepSound()
+        setCheer(warn)
+        if (soundOn) playTryAgainSound()
         window.setTimeout(() => setWrongSquares([]), 800)
       }
       setSelected(null)
@@ -1141,13 +1412,30 @@ export function ChessStudio({
       }).then((response) => response.json()).then((data) => {
         if (data.result === 'correct') {
           setTrainingSolved(true)
-          setTrainingFeedback(data.feedback || 'Correct.')
+          const streakInfo = bumpQuizStreak()
+          setQuizStreak(streakInfo.streak)
+          const rewardTitle = data.rewardLine
+            || trainingRewardLine
+            || (streakInfo.streak >= 3 ? `Streak ×${streakInfo.streak} ★★★` : `Correct — ${played.san}`)
+          setTrainingFeedback(data.feedback || rewardTitle)
+          setQuizReward({ title: rewardTitle, detail: data.planWhy || data.feedback || 'Practical move found.', stars: Math.min(5, streakInfo.streak) })
+          setCheer(rewardTitle)
+          if (streakInfo.streak >= 3) setCelebrate(true)
+          if (soundOn) playStreakSound(streakInfo.streak >= 5 ? 3 : streakInfo.streak >= 3 ? 2 : 1)
           if (data.progress) setProgress(data.progress)
+          window.setTimeout(() => setQuizReward(null), 3200)
         } else if (data.result === 'incorrect') {
-          setTrainingFeedback(data.feedback || 'Not quite. Step back and look for the verified move.')
+          const tip = data.planWhy || data.tip || data.feedback || 'Look for the practical improving move.'
+          const detail = `Try again. Free tip: ${tip}`
+          setTrainingFeedback(detail)
+          setTrainingPlanWhy(tip)
+          resetQuizStreak()
+          setQuizStreak(0)
           setTrainingSource(data.sourceGame || '')
           setTrainingSourceLessonId(typeof data.sourceLessonId === 'string' && data.sourceLessonId ? data.sourceLessonId : null)
-          setTrainingPlanWhy(data.planWhy || '')
+          setMoveFeedback({ kind: 'wrong', title: 'Try again', detail })
+          setCheer('Try again — free opening tip unlocked')
+          if (soundOn) playTryAgainSound()
           if (data.phase === 'middlegame' || data.phase === 'endgame') setTrainingPhase(data.phase)
           if (typeof data.opening === 'string' && data.opening) setTrainingOpening(data.opening)
           if (data.progress) setProgress(data.progress)
@@ -1221,14 +1509,20 @@ export function ChessStudio({
   // delayed speak here — it races cancel() and gets blocked outside gestures.
   const slidesComplete = Boolean(
     curriculum
-    && isChapterSlidesComplete({ curriculum, slideIndex, unlockedBoardIds }),
+    && isChapterSlidesComplete({
+      curriculum,
+      slideIndex,
+      unlockedBoardIds,
+      visitedPuzzleIds,
+      puzzleModuleComplete,
+    }),
   )
   const continueLabel = curriculum
     ? (slidesComplete
       ? 'Chapter clear! ★'
       : currentSlide?.kind === 'board' && currentSlide.requireBoardComplete && !boardModuleComplete && canStepForward
         ? (nextNode?.san ? `Next: ${nextNode.san}` : 'Next move')
-        : 'Next slide →')
+        : 'Next slide')
     : !canStepForward
       ? 'You finished! ★'
       : nextNode?.san
@@ -1256,7 +1550,7 @@ export function ChessStudio({
   const liveClassMode = prefsReady && classMode
   const liveDarkMode = prefsReady && darkMode
   return (
-    <main className={`chess-app kid-study study-simple${liveClassMode ? ' class-mode' : ''}${toolsOpen ? ' tools-open' : ' tools-closed'}${liveDarkMode ? ' dark-mode' : ''}${mobileApp ? ' app-mode' : ''}${coachOpen && toolsOpen ? ' coach-open' : ' coach-collapsed'}${shelfBrowse ? ' shelf-browse' : ' shelf-study'}${celebrate ? ' celebrating' : ''}${curriculum ? ' has-slides' : ''}${curriculum && !boardUnlocked ? ' slides-prose' : ''}${curriculum && boardUnlocked ? ' slides-board' : ''}`}>
+    <main className={`chess-app kid-study study-simple${liveClassMode ? ' class-mode' : ''}${toolsOpen ? ' tools-open' : ' tools-closed'}${liveDarkMode ? ' dark-mode' : ''}${mobileApp ? ' app-mode' : ''}${coachOpen && toolsOpen ? ' coach-open' : ' coach-collapsed'}${shelfBrowse ? ' shelf-browse' : ' shelf-study'}${railOpen && shelfBrowse ? ' library-open' : ''}${celebrate ? ' celebrating' : ''}${curriculum ? ' has-slides' : ''}${curriculum && !boardUnlocked ? ' slides-prose' : ''}${curriculum && boardUnlocked ? ' slides-board' : ''}${puzzleDeskOpen ? ' puzzle-active' : ''}`}>
       <header className="topbar">
         <Link className="brand" href="/" aria-label="Atelier Chess home"><span className="brand-mark">♞</span><span>atelier<span className="brand-dot">.</span></span></Link>
         <nav className="main-nav" aria-label="Chess learning modes">
@@ -1284,16 +1578,24 @@ export function ChessStudio({
           ) : null}
         </nav>
         <div className="top-actions">
-          <button type="button" className="heading-repertoire-btn" onClick={() => { setShelfBrowse(true); setRailOpen(true); setCoachOpen(false); setToolsOpen(false) }}>Library</button>
           <button
             type="button"
-            className={`heading-repertoire-btn class-mode-toggle${liveClassMode ? ' active' : ''}`}
+            className="topbar-chip"
+            onClick={() => { setShelfBrowse(true); setRailOpen(true); setCoachOpen(false); setToolsOpen(false) }}
+            title="Open library"
+          >
+            <BookOpen />
+            <span>Library</span>
+          </button>
+          <button
+            type="button"
+            className={`topbar-chip class-mode-toggle${liveClassMode ? ' active' : ''}`}
             onClick={() => setClassMode((current) => !current)}
             aria-pressed={liveClassMode}
             title={liveClassMode ? 'Exit class mode' : 'Guided class mode — Continue + Story only'}
           >
-            <GraduationCap size={14} />
-            <span>{liveClassMode ? 'Class on' : 'Class'}</span>
+            <GraduationCap />
+            <span>Class</span>
           </button>
           <button
             className="icon-button"
@@ -1335,14 +1637,27 @@ export function ChessStudio({
             <AudioLines />
           </button>
           <button
-            className="app-mode-toggle"
+            className={`topbar-chip app-mode-toggle${mobileApp ? ' active' : ''}`}
             type="button"
-            onClick={() => setMobileApp((current) => !current)}
+            onClick={() => {
+              // Auto follows the device. Chip only overrides when you need a preview.
+              setLayoutMode((current) => {
+                if (current === 'auto') return mobileApp ? 'force-desk' : 'force-phone'
+                if (current === 'force-desk') return compactViewport ? 'auto' : 'force-phone'
+                return compactViewport ? 'force-desk' : 'auto'
+              })
+            }}
             aria-pressed={mobileApp}
-            title={mobileApp ? 'Exit phone layout' : 'Show phone layout + bottom bar'}
+            title={
+              layoutMode === 'auto'
+                ? (mobileApp ? 'Auto phone layout (tap for desktop)' : 'Auto desktop layout (tap for phone preview)')
+                : layoutMode === 'force-phone'
+                  ? 'Forced phone layout (tap to change)'
+                  : 'Forced desktop layout (tap to change)'
+            }
           >
             {mobileApp ? <Monitor /> : <Smartphone />}
-            <span>{mobileApp ? 'Desktop' : 'Phone'}</span>
+            <span>{layoutMode === 'auto' ? 'Auto' : (mobileApp ? 'Phone' : 'Desk')}</span>
           </button>
           <button className="icon-button theme-toggle" type="button" onClick={() => setDarkMode((current) => !current)} aria-label="Toggle color theme">{darkMode ? <Sun /> : <Moon />}</button>
           <div className="profile-button" aria-label={isGuest ? 'Guest session' : player?.name}>
@@ -1351,11 +1666,32 @@ export function ChessStudio({
           </div>
         </div>
       </header>
+      {railOpen && shelfBrowse ? (
+        <button
+          type="button"
+          className="library-backdrop"
+          aria-label="Close library"
+          onClick={() => { setRailOpen(false); setShelfBrowse(false); setToolsOpen(false); setCoachOpen(false) }}
+        />
+      ) : null}
+      {toolsOpen && !liveClassMode && !(railOpen && shelfBrowse) ? (
+        <button
+          type="button"
+          className="tools-backdrop"
+          aria-label="Close tools"
+          onClick={() => {
+            setToolsOpen(false)
+            setCoachOpen(false)
+            if (mode !== 'training' || !puzzle) enterMode('book')
+          }}
+        />
+      ) : null}
       <div className="workspace">
         <ProgressRail
           open={railOpen}
           browsing={shelfBrowse}
           onBrowseChange={setShelfBrowse}
+          onClose={() => { setRailOpen(false); setShelfBrowse(false); setToolsOpen(false) }}
           progress={progress}
           lessons={lessons}
           selectedId={lessonId}
@@ -1395,43 +1731,29 @@ export function ChessStudio({
             </div>
             <div className="heading-actions">
               {sampleGameLabel ? (
-                <button type="button" className="heading-repertoire-btn" onClick={returnToRepertoire}>Back to repertoire</button>
+                <button type="button" className="heading-repertoire-btn" onClick={returnToRepertoire}>Back to study</button>
               ) : null}
               {liveClassMode ? (
-                <span className="class-mode-badge" title="Guided class mode">Class mode · Continue + Story</span>
+                <span className="class-mode-badge" title="Guided class mode">Class mode</span>
               ) : (
-                <>
-                  <button
-                    type="button"
-                    className={`heading-repertoire-btn panel-toggle-btn${toolsOpen ? ' active' : ''}`}
-                    onClick={() => {
-                      setToolsOpen((open) => {
-                        const next = !open
-                        setCoachOpen(next)
-                        if (next && (mode === 'book' || mode === 'learn')) enterMode('explorer')
-                        if (!next) enterMode('book')
-                        return next
-                      })
-                    }}
-                    aria-pressed={toolsOpen}
-                    aria-controls="study-coach-panel"
-                  >
-                    <PanelRight size={14} />
-                    {toolsOpen ? 'Hide tools' : 'Tools'}
-                  </button>
-                  {toolsOpen ? (
-                    <button
-                      type="button"
-                      className={`heading-repertoire-btn panel-toggle-btn${showEvalBar ? ' active' : ''}`}
-                      onClick={() => setShowEvalBar((value) => !value)}
-                      aria-pressed={showEvalBar}
-                      title="Toggle evaluation bar"
-                    >
-                      <Gauge size={14} />
-                      {showEvalBar ? 'Eval on' : 'Eval off'}
-                    </button>
-                  ) : null}
-                </>
+                <button
+                  type="button"
+                  className={`heading-repertoire-btn panel-toggle-btn desk-only-tools${toolsOpen ? ' active' : ''}`}
+                  onClick={() => {
+                    setToolsOpen((open) => {
+                      const next = !open
+                      setCoachOpen(next)
+                      if (next && (mode === 'book' || mode === 'learn')) enterMode('explorer')
+                      if (!next && (mode !== 'training' || !puzzle)) enterMode('book')
+                      return next
+                    })
+                  }}
+                  aria-pressed={toolsOpen}
+                  aria-controls="study-coach-panel"
+                >
+                  <PanelRight size={14} />
+                  {toolsOpen ? 'Hide tools' : 'Tools'}
+                </button>
               )}
             </div>
           </div>
@@ -1519,7 +1841,9 @@ export function ChessStudio({
                     setCelebrate(false)
                     setSlideIndex(0)
                     setUnlockedBoardIds([])
+                    setVisitedPuzzleIds([])
                     setBoardModuleComplete(false)
+                    setPuzzleModuleComplete(false)
                   }}
                   title="Restart chapter"
                 >
@@ -1622,12 +1946,34 @@ export function ChessStudio({
             </div>
 
             <aside className={`study-side reader-${reader.kind}`} aria-label="Chapter reading">
+              {quizReward ? (
+                <div className="quiz-reward-burst" role="status" aria-live="polite">
+                  <strong>{quizReward.title}</strong>
+                  <span className="quiz-reward-stars" aria-hidden="true">{'★'.repeat(Math.max(1, quizReward.stars))}</span>
+                  <p>{quizReward.detail}</p>
+                  {quizStreak > 0 ? <small>Streak {quizStreak} · best saved on this device</small> : null}
+                </div>
+              ) : !trainingSolved && trainingFeedback.toLowerCase().includes('try again') && (trainingPlanWhy || bookPuzzle?.planWhy) ? (
+                <div className="quiz-try-again-tip" role="status" aria-live="polite">
+                  <span className="eyebrow">FREE OPENING TIP</span>
+                  <p>{trainingPlanWhy || bookPuzzle?.planWhy}</p>
+                  <small>Reset and try again — streak rebuilds when you nail it.</small>
+                </div>
+              ) : null}
+
               {bookPuzzle ? (
                 <PuzzleSolvePanel
                   puzzle={bookPuzzle}
                   solved={trainingSolved}
                   feedback={trainingFeedback}
                   hintLevel={puzzleHintLevel}
+                  missCount={puzzleMissCount}
+                  chapterProgress={`${chapterSolvedPuzzleIds.length}/${requiredChapterSolves}`}
+                  materialLinks={trainingRelatedMaterials.length
+                    ? trainingRelatedMaterials
+                    : lessonLinksForTitle(lessons, bookPuzzle.chapterTitle)}
+                  saved={savedPuzzleIds.includes(bookPuzzle.id)}
+                  onToggleSave={() => setSavedPuzzleIds(togglePuzzleSaved(bookPuzzle.id))}
                   onHint={() => {
                     setPuzzleHintLevel((level) => Math.min(level + 1, bookPuzzle.hints.length))
                     const next = Math.min(puzzleHintLevel + 1, bookPuzzle.hints.length)
@@ -1641,21 +1987,27 @@ export function ChessStudio({
                     }
                   }}
                   onReset={() => resetBookPuzzleBoard()}
+                  onReplayBoard={() => {
+                    exitPuzzleDeskToChapter()
+                    if (curriculum) {
+                      const boardIdx = curriculum.slides.findIndex((s) => s.kind === 'board')
+                      if (boardIdx >= 0) {
+                        setSlideIndex(boardIdx)
+                        setUnlockedBoardIds((ids) => {
+                          const id = curriculum.slides[boardIdx]?.id
+                          return id && !ids.includes(id) ? [...ids, id] : ids
+                        })
+                        setSession(createSession(initialTree))
+                        setCheer('Replay the board line — then return to quizzes')
+                      }
+                    }
+                  }}
                   onNext={() => {
-                    const upcoming = nextBookPuzzle(bookPuzzle.id)
+                    const upcoming = nextBookPuzzle(bookPuzzle.id, bookPuzzle.chapterTitle)
                     if (upcoming) startBookPuzzle(upcoming)
+                    else exitPuzzleDeskToChapter()
                   }}
-                  onExit={() => {
-                    setBookPuzzle(null)
-                    setPuzzle(null)
-                    setTrainingSolved(false)
-                    setTrainingFeedback('')
-                    setPuzzleHintLevel(0)
-                    setSession(createSession(initialTree))
-                    enterMode('book')
-                    setShelfBrowse(true)
-                    setRailOpen(true)
-                  }}
+                  onExit={exitPuzzleDeskToChapter}
                 />
               ) : null}
 
@@ -1693,7 +2045,7 @@ export function ChessStudio({
               ) : null}
 
               {!bookPuzzle && !curriculum && sampleGameLabel ? (
-                <section className="study-related-games watching" aria-label="Related master game">
+                <section className={`study-related-games watching${mobileApp ? ' compact-merge' : ''}`} aria-label="Related master game">
                   <div className="opening-games-head">
                     <span className="eyebrow">RELATED GAME</span>
                     <button type="button" className="middlegame-refresh" onClick={returnToRepertoire}>Back to study</button>
@@ -1709,7 +2061,10 @@ export function ChessStudio({
                   curriculum={curriculum}
                   slideIndex={slideIndex}
                   unlockedBoardIds={unlockedBoardIds}
+                  visitedPuzzleIds={visitedPuzzleIds}
                   boardModuleComplete={boardModuleComplete}
+                  puzzleModuleComplete={puzzleModuleComplete}
+                  puzzleSolveProgress={`${chapterSolvedPuzzleIds.length}/${requiredChapterSolves}`}
                   canStepBoard={canStepForward}
                   nextBoardSan={nextNode?.san || null}
                   moveNote={boardUnlocked ? readerNote : null}
@@ -1723,6 +2078,8 @@ export function ChessStudio({
                   onBack={stepBack}
                   onNext={() => { clearMoveFeedback(); stepForward() }}
                   onContinueReading={continueReadingFromBoard}
+                  onContinuePuzzles={continueReadingFromPuzzle}
+                  onOpenPuzzles={openChapterPuzzles}
                   onListen={(text) => {
                     setVoiceOn(true)
                     prepareStudyVoices()
@@ -1751,16 +2108,25 @@ export function ChessStudio({
               ) : null}
 
               {!bookPuzzle && !curriculum && !sampleGameLabel && isOpeningTopic && ply >= 2 ? (
-                <section className="study-related-games" aria-label="Related master games">
+                <section className={`study-related-games${mobileApp ? ' compact-merge' : ''}`} aria-label="Related master games">
                   <div className="opening-games-head">
-                    <span className="eyebrow">RELATED GAMES</span>
+                    <span className="eyebrow">SAME POSITION</span>
+                    <small className="opening-games-count">{masterGames.length ? `${Math.min(masterGames.length, mobileApp ? 3 : 5)} games` : '…'}</small>
                   </div>
                   {masterGames.length > 0 ? (
                     <>
-                      <p className="opening-games-empty">See how this line was played — open a game, continue from here, then come back to the study.</p>
-                      <ul className="opening-games-list">
-                        {masterGames.slice(0, 5).map((game, index) => {
-                          const label = `${game.white} vs ${game.black}${game.year ? ` (${game.year})` : ''}`
+                      <p className="opening-games-empty">
+                        {mobileApp
+                          ? 'Tap a master game to merge it onto this spot — Back to study returns to your line.'
+                          : 'See how this line was played — open a game from here, then return to the study.'}
+                      </p>
+                      <ul className={`opening-games-list${mobileApp ? ' chip-row' : ''}`}>
+                        {masterGames.slice(0, mobileApp ? 3 : 5).map((game, index) => {
+                          const shortWhite = game.white.split(',')[0] || game.white
+                          const shortBlack = game.black.split(',')[0] || game.black
+                          const label = mobileApp
+                            ? `${shortWhite}–${shortBlack}${game.year ? ` ’${String(game.year).slice(-2)}` : ''}`
+                            : `${game.white} vs ${game.black}${game.year ? ` (${game.year})` : ''}`
                           return (
                             <li key={game.id || `${game.white}-${game.black}-${index}`}>
                               <button
@@ -1769,7 +2135,7 @@ export function ChessStudio({
                                 disabled={!game.id && !game.san}
                               >
                                 <strong>{label}</strong>
-                                <small>{game.san ? `played ${game.san} here` : game.winner ? `${game.winner} won` : 'open full game'}</small>
+                                <small>{game.san ? `${game.san}` : game.winner ? `${game.winner} won` : 'open'}</small>
                               </button>
                             </li>
                           )
@@ -1801,8 +2167,6 @@ export function ChessStudio({
                 </div>
               ) : !bookPuzzle && boardUnlocked && !curriculum ? (
                 <p className="study-try-hint">Try the next move on the board — or use Next to follow the story.</p>
-              ) : !bookPuzzle && boardUnlocked && curriculum ? (
-                <p className="study-try-hint">Try the next move — or Continue reading when you have the idea.</p>
               ) : bookPuzzle && moveFeedback ? (
                 <div className={`study-move-feedback feedback-${moveFeedback.kind}`} role="status">
                   <strong>{moveFeedback.title}</strong>
@@ -1900,6 +2264,11 @@ export function ChessStudio({
               returnMode={returnMode}
               onModeChange={enterMode}
               onLeaveNotes={leaveNotes}
+              onClose={() => {
+                setToolsOpen(false)
+                setCoachOpen(false)
+                if (mode !== 'training' || !puzzle) enterMode('book')
+              }}
               lesson={lesson}
               lessons={lessons}
               onSelectLesson={(id) => router.push(`/study/${id}`)}
@@ -1941,6 +2310,9 @@ export function ChessStudio({
               trainingSource={trainingSource}
               trainingSourceLessonId={trainingSourceLessonId}
               trainingPlanWhy={trainingPlanWhy}
+              trainingRelatedMaterials={trainingRelatedMaterials}
+              generatingPuzzle={generatingPuzzle}
+              studyLessonTitle={lesson?.title || null}
               puzzle={puzzle}
               onResetTraining={() => { setTrainingSolved(false); setTrainingFeedback(''); const target = Object.values(initialTree.nodes).find((item) => item.fen === puzzle?.fen); setSession(target ? goTo(createSession(initialTree), target.id) : createSession(initialTree)) }}
               onGeneratePuzzle={() => {
@@ -1948,30 +2320,65 @@ export function ChessStudio({
                 setTrainingSource('')
                 setTrainingSourceLessonId(null)
                 setTrainingPlanWhy('')
+                setTrainingRewardLine('')
+                setQuizReward(null)
+                setTrainingRelatedMaterials(lesson ? lessonLinksForTitle(lessons, lesson.title) : [])
+                setGeneratingPuzzle(true)
+                setBookPuzzle(null)
+                setTrainingSolved(false)
+                setTrainingFeedback('Crafting a unique quiz from your study…')
+                enterMode('training')
+                setToolsOpen(true)
+                setCoachOpen(true)
+                setShelfBrowse(false)
+                setRailOpen(false)
                 void fetch('/api/puzzles', {
                   method: 'POST',
                   headers: { 'content-type': 'application/json' },
                   body: JSON.stringify({
+                    intent: 'unique-quiz',
+                    unique: true,
                     fen: node.fen,
-                    lessonId: savedId || undefined,
-                    opening: trainingOpening,
+                    lessonId: savedId || lessonId || undefined,
+                    opening: trainingOpening || activeTopic.name,
                     phase: trainingPhase,
+                    lessonTitle: lesson?.title,
+                    lessonCopy: lesson?.copy,
+                    takeaway: lesson?.takeaway,
                   }),
                 })
                   .then((response) => response.json())
                   .then((data) => {
+                    const related = Array.isArray(data.relatedMaterials) ? data.relatedMaterials as { id: string; title: string; subtitle?: string }[] : []
+                    if (related.length) setTrainingRelatedMaterials(related)
+                    else if (lesson) setTrainingRelatedMaterials(lessonLinksForTitle(lessons, lesson.title))
                     if (data.puzzle) {
                       setPuzzle({ ...data.puzzle, origin: 'generated' })
-                      setTrainingFeedback(data.message || '')
+                      setTrainingFeedback(data.message || 'Unique quiz ready — find the practical move.')
                       setTrainingSource(data.puzzle.sourceGame || '')
-                      setTrainingSourceLessonId(typeof data.puzzle.sourceLessonId === 'string' && data.puzzle.sourceLessonId ? data.puzzle.sourceLessonId : null)
-                      setTrainingPlanWhy(data.puzzle.planWhy || '')
+                      setTrainingSourceLessonId(typeof data.puzzle.sourceLessonId === 'string' && data.puzzle.sourceLessonId ? data.puzzle.sourceLessonId : (savedId || lessonId || null))
+                      setTrainingPlanWhy(data.tip || data.puzzle.planWhy || data.puzzle.tip || '')
+                      setTrainingRewardLine(data.rewardLine || data.puzzle.rewardLine || '')
                       if (data.puzzle.phase === 'middlegame' || data.puzzle.phase === 'endgame') setTrainingPhase(data.puzzle.phase)
                       if (typeof data.puzzle.opening === 'string' && data.puzzle.opening) setTrainingOpening(data.puzzle.opening)
-                      enterMode('training')
+                      const target = Object.values(initialTree.nodes).find((item) => item.fen.split(' ').slice(0, 4).join(' ') === String(data.puzzle.fen).split(' ').slice(0, 4).join(' '))
+                      if (target) setSession(goTo(createSession(initialTree), target.id))
+                      else {
+                        let tree = createTree(data.puzzle.opening || 'Quiz', data.puzzle.sourceGame || '', data.puzzle.fen)
+                        tree = updateNode(tree, tree.rootId, { comment: data.puzzle.prompt })
+                        setSession(createSession(tree))
+                      }
+                      setToolsOpen(false)
+                      setCoachOpen(false)
+                      setShelfBrowse(false)
+                      setRailOpen(false)
+                      focusBoard()
+                      setCheer('Unique quiz unlocked — make it count ★')
+                      if (soundOn) playCheerSound()
                     }
-                    else setTrainingFeedback(data.message || 'No verified tactic in this position.')
+                    else setTrainingFeedback(data.message || data.unavailable || 'No unique quiz for this spot yet.')
                   })
+                  .finally(() => setGeneratingPuzzle(false))
               }}
               trainingOpenings={trainingOpenings}
               trainingOpening={trainingOpening}
@@ -2068,14 +2475,63 @@ export function ChessStudio({
           <div className="bottom-note"><span>{lesson ? studyEyebrowForLesson(lesson) : 'STUDY'}</span><span>{lesson?.subtitle}</span></div>
         </section>
       </div>
-      <nav className={`app-bottom-actions${mobileApp || classMode ? '' : ' phone-only'}`} aria-label="Study controls">
-        <button type="button" onClick={stepBack} disabled={curriculum ? slideIndex === 0 && ply === 0 : ply === 0}><ArrowLeft /><span>Back</span></button>
-        {celebrate && nextChapter ? (
-          <button type="button" className="bottom-continue" onClick={() => { setCelebrate(false); setCoachOpen(false); setShelfBrowse(false); router.push(`/study/${nextChapter.id}`) }}><ArrowRight /><span>Next chapter</span></button>
-        ) : (
-          <button type="button" className="bottom-continue" onClick={stepForward} disabled={curriculum ? false : !canStepForward}><ArrowRight /><span>Next</span></button>
-        )}
-        <button type="button" className={railOpen && shelfBrowse ? 'active' : ''} onClick={() => { setCoachOpen(false); setToolsOpen(false); setShelfBrowse(true); setRailOpen(true) }}><BookOpen /><span>Library</span></button>
+      <nav className={`app-bottom-actions${mobileApp || classMode ? '' : ' phone-only'}${curriculum ? ' has-slide-dock' : ''}`} aria-label="Study controls">
+        {!curriculum ? (
+          <button type="button" className="bottom-back" onClick={stepBack} disabled={ply === 0}><ArrowLeft /><span>Back</span></button>
+        ) : null}
+        {!curriculum ? (
+          celebrate && nextChapter ? (
+            <button type="button" className="bottom-continue" onClick={() => { setCelebrate(false); setCoachOpen(false); setShelfBrowse(false); router.push(`/study/${nextChapter.id}`) }}><ArrowRight /><span>Next chapter</span></button>
+          ) : (
+            <button
+              type="button"
+              className="bottom-continue"
+              onClick={() => { clearMoveFeedback(); stepForward() }}
+              disabled={!canStepForward}
+            >
+              <ArrowRight /><span>Next</span>
+            </button>
+          )
+        ) : null}
+        {!liveClassMode ? (
+          <button
+            type="button"
+            className={toolsOpen ? 'active' : ''}
+            onClick={() => {
+              if (toolsOpen) {
+                setToolsOpen(false)
+                setCoachOpen(false)
+                if (mode !== 'training' || !puzzle) enterMode('book')
+                return
+              }
+              setShelfBrowse(false)
+              setRailOpen(false)
+              setToolsOpen(true)
+              setCoachOpen(true)
+              if (mode === 'book' || mode === 'learn') enterMode('explorer')
+            }}
+            aria-pressed={toolsOpen}
+          >
+            <Sparkles /><span>Tools</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={railOpen && shelfBrowse ? 'active' : ''}
+          onClick={() => {
+            if (railOpen && shelfBrowse) {
+              setRailOpen(false)
+              setShelfBrowse(false)
+              return
+            }
+            setCoachOpen(false)
+            setToolsOpen(false)
+            setShelfBrowse(true)
+            setRailOpen(true)
+          }}
+        >
+          <BookOpen /><span>Library</span>
+        </button>
       </nav>
     </main>
   )

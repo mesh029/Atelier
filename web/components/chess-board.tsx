@@ -1,7 +1,7 @@
 'use client'
 
 import type { CSSProperties, PointerEvent } from 'react'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Chess } from 'chess.js'
 import type { AnnotationColor, ArrowMark, BoardTheme, PieceStyle, PieceTheme, Square, SquareMark } from '@atelier/chess'
 import { annotationColors, arrowGeometry, squareCenter } from '@/lib/board/arrows'
@@ -12,7 +12,24 @@ import { evalWhiteShare, formatEval } from '@/lib/research/eval-format'
 export type BoardPosition = ReturnType<Chess['board']>
 export type { AnnotationColor, ArrowMark as ArrowAnnotation, BoardTheme, PieceStyle, PieceTheme, Square as BoardSquare, SquareMark as SquareAnnotation }
 
+type Flight = {
+  key: string
+  from: Square
+  to: Square
+  piece: NonNullable<BoardPosition[number][number]>
+  phase: 'start' | 'end'
+}
+
 const files = 'abcdefgh'
+
+type DragState = {
+  square: Square
+  x: number
+  y: number
+  pointerId: number
+  pointerType: string
+  dragging: boolean
+}
 
 export function ChessBoard({
   board,
@@ -73,24 +90,138 @@ export function ChessBoard({
 }) {
   const displayedFiles = flipped ? [...files].reverse() : [...files]
   const displayedRanks = flipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1]
-  const drag = useRef<{ square: Square; x: number; y: number } | null>(null)
+  const drag = useRef<DragState | null>(null)
+  const suppressClick = useRef(false)
+  const [dragging, setDragging] = useState(false)
+  const [flight, setFlight] = useState<Flight | null>(null)
+  const boardRef = useRef(board)
+  boardRef.current = board
   const whiteShare = evalWhiteShare(evalCp, evalMate)
   const evalLabel = formatEval(evalCp, evalMate)
 
-  function endDrag(event: PointerEvent<HTMLButtonElement>) {
+  useEffect(() => {
+    if (!lastMove) {
+      setFlight(null)
+      return undefined
+    }
+    const key = `${lastMove.from}-${lastMove.to}`
+    const toFile = files.indexOf(lastMove.to[0])
+    const toRank = Number(lastMove.to[1])
+    const piece = boardRef.current[8 - toRank]?.[toFile]
+    if (!piece) {
+      setFlight(null)
+      return undefined
+    }
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduceMotion) {
+      setFlight(null)
+      return undefined
+    }
+    setFlight({ key, from: lastMove.from, to: lastMove.to, piece, phase: 'start' })
+    let endFrame = 0
+    // Double rAF so the start square paints before we transition to the destination.
+    // (Strict Mode remounts effects — do not gate on a sticky key ref.)
+    const startFrame = window.requestAnimationFrame(() => {
+      endFrame = window.requestAnimationFrame(() => {
+        setFlight((current) => (current && current.key === key ? { ...current, phase: 'end' } : current))
+      })
+    })
+    const done = window.setTimeout(() => {
+      setFlight((current) => (current && current.key === key ? null : current))
+    }, 380)
+    return () => {
+      window.cancelAnimationFrame(startFrame)
+      window.cancelAnimationFrame(endFrame)
+      window.clearTimeout(done)
+    }
+  }, [lastMove?.from, lastMove?.to])
+
+  function squarePercent(square: Square) {
+    const file = files.indexOf(square[0])
+    const rank = Number(square[1])
+    const col = flipped ? 7 - file : file
+    const row = flipped ? rank - 1 : 8 - rank
+    return { left: `${col * 12.5}%`, top: `${row * 12.5}%` }
+  }
+
+  function dragThreshold(pointerType: string) {
+    // Fingers always wobble a few px; wait longer before treating it as a drag.
+    return pointerType === 'touch' || pointerType === 'pen' ? 14 : 8
+  }
+
+  function clearDrag(target?: HTMLElement | null, pointerId?: number) {
     const start = drag.current
     drag.current = null
-    if (!start) return
-    const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8
-    if (!moved || !canDrag) return
+    setDragging(false)
+    if (!start || pointerId == null || !target) return
+    if (target.hasPointerCapture?.(pointerId)) {
+      try { target.releasePointerCapture(pointerId) } catch { /* ignore */ }
+    }
+  }
+
+  function beginDrag(event: PointerEvent<HTMLButtonElement>) {
+    const start = drag.current
+    if (!start || start.dragging || !canDrag) return
+    start.dragging = true
+    setDragging(true)
+    try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* ignore */ }
+  }
+
+  function onPointerDown(event: PointerEvent<HTMLButtonElement>, square: Square) {
+    if (event.button !== 0) return
+    // Do NOT capture yet — early capture + touch-action:none makes taps feel dead on phones.
+    drag.current = {
+      square,
+      x: event.clientX,
+      y: event.clientY,
+      pointerId: event.pointerId,
+      pointerType: event.pointerType || 'mouse',
+      dragging: false,
+    }
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLButtonElement>) {
+    const start = drag.current
+    if (!start || start.pointerId !== event.pointerId) return
+    const dist = Math.hypot(event.clientX - start.x, event.clientY - start.y)
+    if (dist >= dragThreshold(start.pointerType)) beginDrag(event)
+  }
+
+  function onPointerUp(event: PointerEvent<HTMLButtonElement>) {
+    const start = drag.current
+    if (!start || start.pointerId !== event.pointerId) {
+      clearDrag(event.currentTarget, event.pointerId)
+      return
+    }
+
+    const wasDragging = start.dragging
+    const from = start.square
+    clearDrag(event.currentTarget, event.pointerId)
+
+    if (!wasDragging) return
+
+    // A real drag consumed this gesture — don't also fire the synthetic click.
+    suppressClick.current = true
     const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-square]')
     const to = target?.getAttribute('data-square')
-    if (!to || to === start.square) return
-    ;(onSquareDrag ?? onMove)(start.square, to as Square)
+    if (!to || to === from) return
+    ;(onSquareDrag ?? onMove)(from, to as Square)
+  }
+
+  function onPointerCancel(event: PointerEvent<HTMLButtonElement>) {
+    clearDrag(event.currentTarget, event.pointerId)
+  }
+
+  function handleSquareClick(square: Square) {
+    if (suppressClick.current) {
+      suppressClick.current = false
+      return
+    }
+    onSquareClick(square)
   }
 
   return (
-    <div className={`board-frame${showEval ? ' with-eval' : ''}${boardPulse ? ` pulse-${boardPulse}` : ''}`}>
+    <div className={`board-frame${showEval ? ' with-eval' : ''}${boardPulse ? ` pulse-${boardPulse}` : ''}${dragging ? ' is-dragging' : ''}`}>
       {showEval ? (
         <div
           className={`board-eval${flipped ? ' flipped' : ''}${evalAnalyzing ? ' analyzing' : ''}`}
@@ -102,7 +233,7 @@ export function ChessBoard({
           </div>
         </div>
       ) : null}
-      <div className={`board-grid board-${boardTheme}`} role="grid" aria-label="Chessboard. Select or drag a piece to a highlighted legal destination.">
+      <div className={`board-grid board-${boardTheme}${dragging ? ' is-dragging' : ''}`} role="grid" aria-label="Chessboard. Select or drag a piece to a highlighted legal destination.">
         {displayedRanks.flatMap((rank) => displayedFiles.map((file) => {
           const name = `${file}${rank}` as Square
           const row = 8 - rank
@@ -125,15 +256,23 @@ export function ChessBoard({
               aria-label={`${name}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}${isLegal ? ', legal move' : ''}`}
               aria-selected={isSelected}
               className={`square ${isLight ? 'light-square' : 'dark-square'}${isLastMove ? ' last-move' : ''}${isSelected ? ' selected-square' : ''}${isDraft ? ' annotation-draft' : ''}${hintSquare === name ? ' hint-square' : ''}${wrongSquares.includes(name) ? ' wrong-square' : ''}`}
-              onClick={() => onSquareClick(name)}
-              onPointerDown={(event) => {
-                if (event.button !== 0) return
-                event.currentTarget.setPointerCapture(event.pointerId)
-                drag.current = { square: name, x: event.clientX, y: event.clientY }
-              }}
-              onPointerUp={endDrag}
+              onClick={() => handleSquareClick(name)}
+              onPointerDown={(event) => onPointerDown(event, name)}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerCancel}
             >
-              {piece && <PieceArt piece={piece} theme={pieceTheme} style={pieceStyle} />}
+              {piece ? (
+                <PieceArt
+                  piece={piece}
+                  theme={pieceTheme}
+                  style={pieceStyle}
+                  className={[
+                    flight && flight.to === name ? 'piece-in-flight' : '',
+                    !flight && lastMove?.to === name ? 'piece-just-arrived' : '',
+                  ].filter(Boolean).join(' ') || undefined}
+                />
+              ) : null}
               {isLegal && <span className={piece ? 'capture-ring' : 'legal-dot'} aria-hidden="true" />}
               {mark && <span className={`square-mark symbol-${mark.symbol}`} style={markStyle} aria-hidden="true">{mark.symbol === 'good' ? '!' : mark.symbol === 'question' ? '?' : mark.symbol === 'x' ? '×' : ''}</span>}
               {column === (flipped ? 7 : 0) && <span className={`coordinate rank-coordinate ${isLight ? 'coord-light' : 'coord-dark'}`}>{rank}</span>}
@@ -141,6 +280,15 @@ export function ChessBoard({
             </button>
           )
         }))}
+        {flight ? (
+          <div
+            className={`piece-flight${flight.phase === 'end' ? ' is-moving' : ''}`}
+            style={squarePercent(flight.phase === 'start' ? flight.from : flight.to)}
+            aria-hidden="true"
+          >
+            <PieceArt piece={flight.piece} theme={pieceTheme} style={pieceStyle} />
+          </div>
+        ) : null}
         <svg className="annotation-layer" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <filter id="arrow-soft" x="-20%" y="-20%" width="140%" height="140%">

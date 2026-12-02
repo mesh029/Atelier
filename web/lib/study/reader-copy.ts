@@ -1,18 +1,58 @@
 import type { Session } from '@atelier/chess'
 import { currentNode, visibleLine } from '@atelier/chess'
 
+const SAN_TOKEN = String.raw`[NBRQK]?[a-h]?[1-8]?x?[a-h][1-8](?:=[NBRQ])?[+#?!]*`
+const NUMBERED_MOVE = new RegExp(String.raw`\b\d+\s*(?:\.+|…)\s*(?:\.\.\.\s*)?${SAN_TOKEN}`, 'gi')
+const ELLIPSIS_MOVE = new RegExp(String.raw`(?:\.\.\.|…)\s*${SAN_TOKEN}`, 'g')
+const BARE_SAN = new RegExp(String.raw`\b${SAN_TOKEN}(?=\b)`, 'g')
+
+/** True when text dumps concrete SAN / move numbers (belongs on the board, not in pre-board slides). */
+export function proseHasMoveNotation(text: string) {
+  const t = text || ''
+  const hit = (re: RegExp) => {
+    const ok = re.test(t)
+    re.lastIndex = 0
+    return ok
+  }
+  return hit(NUMBERED_MOVE) || hit(ELLIPSIS_MOVE) || hit(BARE_SAN) || /\bO-O(?:-O)?\b/.test(t)
+}
+
+/**
+ * Remove concrete move notation from reading prose.
+ * Ideas stay; SANs and move lists belong on the unlocked board.
+ */
+export function stripMoveNotation(text: string) {
+  let t = text || ''
+  t = t.replace(NUMBERED_MOVE, '')
+  t = t.replace(ELLIPSIS_MOVE, '')
+  t = t.replace(BARE_SAN, '')
+  t = t.replace(/\bO-O(?:-O)?\b/g, '')
+  // Leftover black-move numbers after SAN removal (23… / 23...), not sentence digits like "Game 8."
+  t = t.replace(/\b\d+\s*(?:…|\.\.\.)(?=\s|$|[,;.!?])/g, '')
+  t = t.replace(/[–—-]{2,}/g, '')
+  t = t.replace(/\(\s*[;,]?[–—-]*\s*\)/g, '')
+  t = t.replace(/\s+([,;.!?])/g, '$1')
+  t = t.replace(/,\s*,+/g, ',')
+  t = t.replace(/\s{2,}/g, ' ')
+  t = t.replace(/^\s*[,;.—–-]+\s*/g, '')
+  t = t.replace(/\s*[,;.—–-]+\s*$/g, '')
+  return t.trim()
+}
+
 /** Strip redundant “Before the moves / Chapter intro” labels from stored shelf copy. */
 export function cleanChapterIntro(copy: string) {
-  return copy
-    .replace(/^\s*(?:before the moves|chapter intro)\s*[:—–-]\s*/i, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return stripMoveNotation(
+    copy
+      .replace(/^\s*(?:before the moves|chapter intro)\s*[:—–-]\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  )
 }
 
 /** Prefer one clean paragraph — drop duplicated intro/root jam. */
 export function preferCleanIntro(copy: string, rootComment: string) {
   const a = cleanChapterIntro(copy)
-  const b = rootComment.trim()
+  const b = cleanChapterIntro(rootComment)
   if (!a) return b
   if (!b) return a
   if (a.includes(b.slice(0, 40)) || b.includes(a.slice(0, 40))) {

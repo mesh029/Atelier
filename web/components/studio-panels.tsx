@@ -54,6 +54,7 @@ export function ProgressRail({
   open = false,
   browsing = false,
   onBrowseChange,
+  onClose,
   lichessUsername,
   onSyncLichess,
   lichessSyncing,
@@ -72,6 +73,7 @@ export function ProgressRail({
   open?: boolean
   browsing?: boolean
   onBrowseChange?: (browse: boolean) => void
+  onClose?: () => void
   studyMeta?: { event?: string; opening?: string; white?: string; black?: string } | null
   lichessUsername?: string | null
   onSyncLichess?: () => void
@@ -153,7 +155,12 @@ export function ProgressRail({
               <strong className="rail-study-title">{lesson?.title || current?.title}</strong>
               <small>Read under the board · Library to switch chapters</small>
             </div>
-            <button type="button" className="heading-repertoire-btn" onClick={() => onBrowseChange?.(true)}>Library</button>
+            <div className="rail-head-actions">
+              <button type="button" className="heading-repertoire-btn" onClick={() => onBrowseChange?.(true)}>Library</button>
+              {onClose ? (
+                <button type="button" className="library-close-btn" onClick={onClose} aria-label="Close shelf">Close</button>
+              ) : null}
+            </div>
           </div>
 
           <div className="rail-mini-track" aria-label="Nearby chapters">
@@ -182,9 +189,14 @@ export function ProgressRail({
               <div className="eyebrow">LIBRARY</div>
               <h1>What to study.</h1>
             </div>
-            {current ? (
-              <button type="button" className="heading-repertoire-btn" onClick={() => onBrowseChange?.(false)}>Back to story</button>
-            ) : null}
+            <div className="rail-head-actions">
+              {current ? (
+                <button type="button" className="heading-repertoire-btn" onClick={() => onBrowseChange?.(false)}>Back to story</button>
+              ) : null}
+              {onClose ? (
+                <button type="button" className="library-close-btn" onClick={onClose} aria-label="Close library">Close</button>
+              ) : null}
+            </div>
           </div>
           <p className="rail-intro">Books first (MCO + Reassess). Games and Lichess stay in their own lanes.</p>
 
@@ -211,6 +223,7 @@ export function ProgressRail({
           {shelfLane === 'puzzles' ? (
             <PuzzleShelf
               activeId={activePuzzleId}
+              chapterFilter={lesson?.title || null}
               onStart={(puzzle) => {
                 onStartBookPuzzle?.(puzzle)
                 onBrowseChange?.(false)
@@ -460,6 +473,7 @@ export function ModePanel(props: {
   trainingSource?: string
   trainingSourceLessonId?: string | null
   trainingPlanWhy?: string
+  trainingRelatedMaterials?: { id: string; title: string; subtitle?: string }[]
   trainingOpenings?: string[]
   trainingOpening?: string
   onTrainingOpening?: (opening: string) => void
@@ -468,6 +482,9 @@ export function ModePanel(props: {
   puzzle: PuzzleSpec | null
   onResetTraining: () => void
   onGeneratePuzzle: () => void
+  generatingPuzzle?: boolean
+  studyLessonTitle?: string | null
+  onClose?: () => void
   analysisText: string
   researchText: string
   explanation: string
@@ -565,12 +582,22 @@ export function ModePanel(props: {
   }
 
   return (
-    <aside className="coach-panel" aria-label={`${panelTitle} panel`}>
-      <div className="coach-header"><span className="coach-icon">{props.mode === 'book' ? <BookOpen /> : props.mode === 'explorer' ? <Compass /> : props.mode === 'training' ? <Target /> : props.mode === 'analysis' ? <Sparkles /> : props.mode === 'annotations' ? <WandSparkles /> : <Lightbulb />}</span><span><small>{props.mode === 'annotations' ? 'NOTES' : props.mode.toUpperCase()}</small><strong>{panelTitle}</strong></span><span className="coach-online" /></div>
+    <aside className="coach-panel" id="study-coach-panel" aria-label={`${panelTitle} panel`}>
+      <div className="coach-header">
+        <span className="coach-icon">{props.mode === 'book' ? <BookOpen /> : props.mode === 'explorer' ? <Compass /> : props.mode === 'training' ? <Target /> : props.mode === 'analysis' ? <Sparkles /> : props.mode === 'annotations' ? <WandSparkles /> : <Lightbulb />}</span>
+        <span><small>{props.mode === 'annotations' ? 'NOTES' : props.mode.toUpperCase()}</small><strong>{panelTitle}</strong></span>
+        {props.onClose ? (
+          <button type="button" className="coach-close-btn" onClick={props.onClose} aria-label="Close tools">
+            Done
+          </button>
+        ) : (
+          <span className="coach-online" />
+        )}
+      </div>
       {showStudyTabs && props.onModeChange ? (
         <div className="panel-mode-tabs" role="tablist" aria-label="Study panel">
-          <button type="button" role="tab" className={props.mode === 'book' || props.mode === 'explorer' ? 'active' : ''} aria-selected={props.mode === 'book' || props.mode === 'explorer'} onClick={() => props.onModeChange?.('explorer')}>Explore</button>
-          <button type="button" role="tab" className={props.mode === 'training' ? 'active' : ''} aria-selected={props.mode === 'training'} onClick={() => props.onModeChange?.('training')}>Train</button>
+          <button type="button" role="tab" className={props.mode === 'book' || props.mode === 'explorer' ? 'active' : ''} aria-selected={props.mode === 'book' || props.mode === 'explorer'} onClick={() => props.onModeChange?.('explorer')}>Line</button>
+          <button type="button" role="tab" className={props.mode === 'training' ? 'active' : ''} aria-selected={props.mode === 'training'} onClick={() => props.onModeChange?.('training')}>Quiz</button>
           <button type="button" role="tab" className={props.mode === 'analysis' ? 'active' : ''} aria-selected={props.mode === 'analysis'} onClick={() => props.onModeChange?.('analysis')}>Engine</button>
           <button type="button" role="tab" className={props.mode === 'annotations' ? 'active' : ''} aria-selected={props.mode === 'annotations'} onClick={() => props.onModeChange?.('annotations')}>Notes</button>
         </div>
@@ -591,14 +618,16 @@ export function ModePanel(props: {
         return (
         <div className={`book-reader tools-book-panel${isOpeningTopic ? ' opening-hub' : ''}`}>
           <div className="opening-hub-banner">
-            <span className="eyebrow">{lesson ? studyEyebrowForLesson(lesson) : 'STUDY'}</span>
+            <span className="eyebrow">{isOpeningTopic ? topic.short.toUpperCase() : (lesson ? studyEyebrowForLesson(lesson) : 'STUDY')}</span>
             <strong>{isOpeningTopic && lesson ? chapterLabel(lesson, topicId) : (lesson?.title || 'Chapter')}</strong>
             <small>
-              {isBookChapter
-                ? (isOpeningTopic ? topic.blurb : 'Strategy chapter — read the story on the left, use tools here.')
-                : kind === 'model-game'
-                  ? 'Model game — story lives next to the board; tools stay optional.'
-                  : 'Imported game — annotate if you like; books stay in the Books lane.'}
+              {isOpeningTopic
+                ? 'Same-position games and a chapter quiz live here.'
+                : isBookChapter
+                  ? 'Read the story on the board side — tools stay optional.'
+                  : kind === 'model-game'
+                    ? 'Follow the model game next to the board.'
+                    : 'Annotate if you like — books stay in Library.'}
             </small>
           </div>
 
@@ -619,20 +648,24 @@ export function ModePanel(props: {
           )}
 
           {isOpeningTopic && ((props.studyPly ?? 0) >= 2 || props.sampleGameLabel) ? (
-            <div className="opening-games-card" aria-live="polite">
+            <div className="opening-games-card phone-merge-card" aria-live="polite">
               <div className="opening-games-head">
-                <span className="eyebrow">RELATED GAMES</span>
+                <span className="eyebrow">SAME POSITION</span>
                 {props.sampleGameLabel ? (
                   <button type="button" className="middlegame-refresh" onClick={() => props.onReturnToRepertoire?.()}>Back to study</button>
-                ) : null}
+                ) : (
+                  <small className="opening-games-count">{Math.min(props.masterGames?.length ?? 0, 3) || '0'} games</small>
+                )}
               </div>
               {props.sampleGameLabel ? (
-                <p className="opening-games-active">Watching <strong>{props.sampleGameLabel}</strong> from this same spot — step on, then return to the book.</p>
+                <p className="opening-games-active">Merged <strong>{props.sampleGameLabel}</strong> onto this spot — step moves, then return.</p>
               ) : null}
               {(props.masterGames?.length ?? 0) > 0 ? (
-                <ul className="opening-games-list">
-                  {props.masterGames!.slice(0, 5).map((game, index) => {
-                    const label = `${game.white} vs ${game.black}${game.year ? ` (${game.year})` : ''}`
+                <ul className="opening-games-list chip-row">
+                  {props.masterGames!.slice(0, 3).map((game, index) => {
+                    const shortWhite = game.white.split(',')[0] || game.white
+                    const shortBlack = game.black.split(',')[0] || game.black
+                    const label = `${shortWhite}–${shortBlack}${game.year ? ` ’${String(game.year).slice(-2)}` : ''}`
                     return (
                       <li key={game.id || `${game.white}-${game.black}-${index}`}>
                         <button
@@ -641,7 +674,7 @@ export function ModePanel(props: {
                           disabled={!game.id && !game.san}
                         >
                           <strong>{label}</strong>
-                          <small>{game.san ? `played ${game.san} here` : game.winner ? `${game.winner} won` : 'open full game'}</small>
+                          <small>{game.san ? game.san : game.winner ? `${game.winner} won` : 'open'}</small>
                         </button>
                       </li>
                     )
@@ -656,16 +689,17 @@ export function ModePanel(props: {
           {isOpeningTopic ? (
             <div className="opening-drill-card">
               <span className="eyebrow">DRILL</span>
-              <p>Quiz this opening without leaving the chapter’s ideas.</p>
+              <p>Generate a puzzle from this chapter’s material, then open the study links to see how the line was taught.</p>
               <button
                 type="button"
                 className="plan-play-button"
                 onClick={() => {
                   if (drillOpening) props.onTrainingOpening?.(drillOpening)
                   props.onModeChange?.('training')
+                  props.onGeneratePuzzle?.()
                 }}
               >
-                Quiz {topic.short}
+                Generate from {topic.short}
               </button>
             </div>
           ) : null}
@@ -931,7 +965,13 @@ export function ModePanel(props: {
           <span className="training-mark"><Target size={18} /></span>
           <span>
             <strong>{props.puzzle?.prompt ?? 'No verified exercise yet'}</strong>
-            <small>{props.puzzle ? 'The solution was checked before it was shown.' : 'Pick opening + phase, then generate.'}</small>
+            <small>
+              {props.puzzle
+                ? 'Solved progress is saved. Open the material links below to see how the line was taught.'
+                : props.studyLessonTitle
+                  ? `Puzzles prefer positions from “${props.studyLessonTitle}”, then the wider opening family.`
+                  : 'Pick opening + phase, then generate from your study material.'}
+            </small>
           </span>
         </div>
         <div className="training-filters">
@@ -952,26 +992,44 @@ export function ModePanel(props: {
           </div>
         </div>
         <div className={`training-result${props.trainingSolved ? ' success' : props.trainingFeedback ? ' retry' : ''}`} role="status">
-          {props.trainingSolved ? 'Solved. Verified and stored.' : props.trainingFeedback || 'Play the move on the board.'}
+          {props.trainingSolved ? 'Solved. Progress saved.' : props.trainingFeedback || 'Play the move on the board.'}
         </div>
-        {(props.trainingSource || props.trainingPlanWhy || props.puzzle?.phase || props.puzzle?.opening) ? (
+        {(props.trainingSource || props.trainingPlanWhy || props.puzzle?.phase || props.puzzle?.opening || (props.trainingRelatedMaterials?.length ?? 0) > 0) ? (
           <div className="training-context">
             {props.puzzle?.opening ? <p><strong>Opening:</strong> {props.puzzle.opening}</p> : null}
             {props.puzzle?.phase ? <p><strong>Phase:</strong> {props.puzzle.phase}</p> : null}
             {props.trainingSource ? (
               <p>
-                <strong>Source game:</strong>{' '}
+                <strong>Source:</strong>{' '}
                 {props.trainingSourceLessonId ? (
-                  <Link href={`/study/${props.trainingSourceLessonId}`} className="training-source-link">Opening lesson: {props.trainingSource}</Link>
+                  <Link href={`/study/${props.trainingSourceLessonId}`} className="training-source-link">{props.trainingSource}</Link>
                 ) : (
-                  <span>Imported/known source: {props.trainingSource}</span>
+                  <span>{props.trainingSource}</span>
                 )}
               </p>
             ) : null}
             {props.trainingPlanWhy ? <p><strong>Plan:</strong> {props.trainingPlanWhy}</p> : null}
+            {(props.trainingRelatedMaterials?.length ?? 0) > 0 ? (
+              <div className="training-material-links">
+                <span className="eyebrow">STUDY MATERIAL</span>
+                <ul>
+                  {props.trainingRelatedMaterials!.map((item) => (
+                    <li key={item.id}>
+                      <Link href={`/study/${item.id}`} className="training-source-link">
+                        {item.title}
+                        {item.subtitle ? <small>{item.subtitle}</small> : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         ) : null}
-        <button type="button" className="hint-button" onClick={props.onGeneratePuzzle}><Sparkles />Generate opening puzzle</button>
+        <button type="button" className="hint-button" onClick={props.onGeneratePuzzle} disabled={props.generatingPuzzle}>
+          <Sparkles />{props.generatingPuzzle ? 'Crafting unique quiz…' : 'Unique quiz from this study'}
+        </button>
+        <p className="training-quiz-blurb">Standard craft: Stockfish picks the practical move · Groq writes a unique prompt + tip for this exact study spot · streak ★ rewards on solves · wrong tries unlock a free opening tip</p>
         <button type="button" className="hint-button" onClick={props.onResetTraining}><RotateCcw />Reset exercise</button>
       </div>}
       {props.mode === 'analysis' && <div className="mode-content analysis-panel">

@@ -44,3 +44,21 @@ export function playFinishSound() {
   tone(659.25, 180, 0.06, 'sine', 0.24)
   tone(783.99, 260, 0.06, 'sine', 0.38)
 }
+
+/** Soft “not quite” — invite another try without feeling punishing. */
+export function playTryAgainSound() {
+  tone(392, 120, 0.04, 'triangle', 0)
+  tone(349.23, 160, 0.045, 'triangle', 0.1)
+}
+
+/** Streak / quiz clear fanfare. */
+export function playStreakSound(level = 1) {
+  const boost = Math.min(3, Math.max(1, level))
+  playCheerSound()
+  tone(880, 140, 0.04 + boost * 0.008, 'sine', 0.28)
+  if (boost >= 2) tone(1046.5, 180, 0.05, 'sine', 0.4)
+  if (boost >= 3) {
+    tone(1174.7, 200, 0.055, 'sine', 0.52)
+    tone(1318.5, 260, 0.05, 'sine', 0.66)
+  }
+}

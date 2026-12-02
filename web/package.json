@@ -14,7 +14,11 @@
     "mco:essential": "tsx scripts/add-essential-openings.ts",
     "mco:samples": "tsx scripts/add-sample-games.ts",
     "mco:chapter-games": "tsx scripts/add-mco-chapter-games.ts",
-    "tournament:seed": "tsx scripts/seed-tournament-player.ts"
+    "tournament:seed": "tsx scripts/seed-tournament-player.ts",
+    "reassess:expand": "tsx scripts/expand-reassess-from-epub.ts",
+    "reassess:repair": "tsx scripts/repair-reassess.ts",
+    "reassess:audit": "tsx scripts/audit-reassess.ts",
+    "study:audit": "tsx scripts/audit-study-pathway.ts"
   },
   "dependencies": {
     "@atelier/chess": "workspace:*",

@@ -16,14 +16,19 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
-.env*
+# env files (keep the example for DATABASE_URL / setup)
+.env
+.env.*
+!.env.example
 
 # vercel
 .vercel
 
+# Local Postgres cluster, JSON backups, uploads — not schema
 /data
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# EPUB extract cache
+.cache/

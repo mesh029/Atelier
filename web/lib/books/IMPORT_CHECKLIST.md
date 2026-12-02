@@ -77,9 +77,20 @@ Example check (Capablanca-style):
 
 Scripts:
 
-- `web/scripts/repair-reassess.ts` — curated Silman chapters + stub purge
+- `npm run reassess:expand` — EPUB → prose cache + diagram image index (`lib/books/generated/reassess-prose-cache.json`)
+- `npm run reassess:repair` — curated Silman chapters + stub purge (uses enriched prose)
+- `npm run reassess:audit` — Reassess ply / DB coverage
+- `npm run study:audit` — pathway audit (slides, puzzles, prose length)
 - `web/scripts/repair-openings.ts` / `add-mco-openings.ts` — MCO repertoire PGNs
 - Sample games live in `web/lib/samples/` and load via `catalog.ts` (no DB required)
+
+Book → board contract (`lib/books/book-unit.ts`):
+
+1. Extract EPUB/PDF sections with diagrams (`epub-units.ts`)
+2. Keep curated FENs + annotated `steps` (never invent moves from prose)
+3. Overlay full section prose onto `copy` / `rootComment`
+4. Slides + puzzles derive from the enriched chapter
+5. Optional: `reassess:expand --fen` verifies diagram images via Groq vision
 
 ## 5. UI display rules (do not strip author voice)
 

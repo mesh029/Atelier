@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import {
   createTree,
   mainlineSans,
@@ -7,6 +9,9 @@ import {
   updateNode,
   type StudyTree,
 } from '@atelier/chess'
+import { CURATED_REASSESS } from '@/lib/books/curated-essentials'
+import { cleanChapterIntro } from '@/lib/study/reader-copy'
+import { looksLikeMoveDump } from '@/lib/books/reassess-reading-standard'
 
 export type ReassessStep = { san: string; comment?: string }
 
@@ -607,7 +612,31 @@ export const REASSESS_EXAMPLES: ReassessExample[] = [
       {
         san: 'Kg5',
         comment:
-          'The king arrives. Threat: step to h6 and mate on g7. If Black’s king tries to stop that, White still crashes through on the same dark squares — the imbalance finishes the job. Try the defensive king move on the board if you want to see the finish.',
+          'The king arrives. Threat: step to h6. If Black’s king tries to stop that, White still crashes through on the same dark squares.',
+      },
+      {
+        san: 'Kh7',
+        comment: 'Black’s king steps aside — still no useful check against White’s dark-square highway.',
+      },
+      {
+        san: 'Qxg6+',
+        comment: 'Crash through on the weakened dark squares — the queen joins the king’s march.',
+      },
+      {
+        san: 'Kh8',
+        comment: 'Forced — taking the queen loses faster; the bind never loosened.',
+      },
+      {
+        san: 'Qxh5+',
+        comment: 'Keep the dark-square squeeze; every check improves the pieces that own the imbalance.',
+      },
+      {
+        san: 'Kg8',
+        comment: 'Black shuffles — still no counterplay on the open file.',
+      },
+      {
+        san: 'Kh6',
+        comment: 'King walks in for the mate net — Silman’s point: the imbalance asked for one more attacker, and the king was that piece.',
       },
     ],
     branches: [
@@ -744,7 +773,66 @@ export const REASSESS_EXAMPLES: ReassessExample[] = [
       },
     ],
   },
+  ...CURATED_REASSESS,
 ]
+
+type ProseCacheEntry = {
+  title: string
+  prose: string
+  href?: string
+  diagrams?: { label: string; imagePath: string | null; fen: string | null }[]
+}
+
+function loadProseCache(): Record<string, ProseCacheEntry> {
+  try {
+    const file = path.join(process.cwd(), 'lib/books/generated/reassess-prose-cache.json')
+    const raw = readFileSync(file, 'utf8')
+    return JSON.parse(raw) as Record<string, ProseCacheEntry>
+  } catch {
+    return {}
+  }
+}
+
+/** Apply EPUB prose cache onto curated examples (FENs/steps stay curated). */
+export function withReassessBookProse(examples: ReassessExample[] = REASSESS_EXAMPLES): ReassessExample[] {
+  const cache = loadProseCache()
+  if (!Object.keys(cache).length) return examples
+  return examples.map((example) => {
+    const hit = cache[example.title]
+    if (!hit?.prose || hit.prose.length <= example.copy.length) return example
+    // Book prose stays; strip inline move dumps so ideas live in notes / board branches.
+    let prose = cleanChapterIntro(hit.prose).slice(0, 6000)
+    // Second pass: drop sentences that still look like variation dumps.
+    if (looksLikeMoveDump(prose)) {
+      prose = prose
+        .split(/(?<=[.!?])\s+/)
+        .filter((sentence) => !looksLikeMoveDump(sentence))
+        .join(' ')
+        .trim()
+    }
+    if (prose.length < 80 || looksLikeMoveDump(prose)) return example
+    let root = cleanChapterIntro(hit.prose.slice(0, 1400))
+    if (looksLikeMoveDump(root)) {
+      root = root
+        .split(/(?<=[.!?])\s+/)
+        .filter((sentence) => !looksLikeMoveDump(sentence))
+        .join(' ')
+        .trim()
+    }
+    return {
+      ...example,
+      copy: prose,
+      rootComment: !looksLikeMoveDump(root) && root.length > example.rootComment.length
+        ? root.slice(0, 1200)
+        : example.rootComment,
+    }
+  })
+}
+
+/** Prefer this for repair/import/puzzles so study rail shows book prose. */
+export function getReassessExamples() {
+  return withReassessBookProse(REASSESS_EXAMPLES)
+}
 
 export function describeExample(tree: StudyTree) {
   return { nodes: Object.keys(tree.nodes).length, mainline: mainlineSans(tree).join(' ') }
