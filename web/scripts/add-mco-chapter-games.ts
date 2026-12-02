@@ -76,6 +76,10 @@ const CHAPTER_GAMES: Record<string, string> = {
 [Opening "London System"]
 1. d4 { Queen’s pawn. } 1... Nf6 { Flexible. } 2. Nf3 { Develop. } 2... g6 { Fianchetto. } 3. Bf4 { London. } 3... Bg7 { Complete. } 4. e3 { Solid. } 4... O-O { Castle. } 5. Be2 { Quiet. } 5... d6 { Prepare. } 6. O-O { Castle. } 6... Nbd7 { Support. } 7. h3 { Nest. } 7... Qe8 { Prepare ...e5. } 8. c4 { Space. } 8... e5 { Break — meet calmly. } *`,
 
+  "London System vs King’s Indian setups": `[Event "Sample game — London System vs King's Indian"]
+[Opening "London System"]
+1. d4 { Queen’s pawn. } 1... Nf6 { Flexible. } 2. Nf3 { Develop. } 2... g6 { Fianchetto. } 3. Bf4 { London. } 3... Bg7 { Complete. } 4. e3 { Solid. } 4... O-O { Castle. } 5. Be2 { Quiet. } 5... d6 { Prepare. } 6. O-O { Castle. } 6... Nbd7 { Support. } 7. h3 { Nest. } 7... Qe8 { Prepare ...e5. } 8. c4 { Space. } 8... e5 { Break — meet calmly. } *`,
+
   'London System vs …e6': `[Event "Sample game — London System vs …e6"]
 [Opening "London System"]
 1. d4 { Queen’s pawn. } 1... d5 { Classical. } 2. Nf3 { Develop. } 2... Nf6 { Mirror. } 3. Bf4 { London. } 3... e6 { Solid. } 4. e3 { Support. } 4... Bd6 { Challenge. } 5. Bg3 { Keep. } 5... O-O { Castle. } 6. Nbd2 { Develop. } 6... c5 { Chip. } 7. c3 { Triangle. } 7... Nc6 { Pressure. } 8. Bd3 { Classical London vs …e6. } *`,
@@ -123,6 +127,14 @@ const CHAPTER_GAMES: Record<string, string> = {
   'Sicilian Defense — Open skeleton': `[Event "Sample game — Sicilian Defense — Open skeleton"]
 [Opening "Sicilian Defense"]
 1. e4 { Centre. } 1... c5 { Sicilian. } 2. Nf3 { Develop. } 2... Nc6 { Develop. } 3. d4 { Open. } 3... cxd4 { Take. } 4. Nxd4 { Recapture. } 4... Nf6 { Develop. } 5. Nc3 { Develop. } 5... e6 { Scheveningen. } 6. Ndb5 { Jump. } 6... Bb4 { Pin. } 7. a3 { Ask. } 7... Bxc3+ { Trade. } 8. Nxc3 { Recapture. } 8... d5 { Central challenge. } *`,
+
+  'Scandinavian Defense repertoire': `[Event "Sample game — Scandinavian Defense repertoire"]
+[Opening "Scandinavian Defense"]
+1. e4 { Centre. } 1... d5 { Scandinavian. } 2. exd5 { Take. } 2... Qxd5 { Classical. } 3. Nc3 { Tempo. } 3... Qa5 { Nest. } 4. d4 { Centre. } 4... Nf6 { Develop. } 5. Nf3 { Develop. } 5... Bg4 { Pin. } 6. h3 { Ask. } 6... Bh5 { Keep. } 7. g4 { Kick. } 7... Bg6 { Retreat. } 8. Ne5 { Jump. } 8... e6 { Solid. } 9. Bg2 { Develop. } 9... c6 { Nest — Classical Scandinavian shell. } *`,
+
+  'Scandinavian Defense — Modern Variation': `[Event "Sample game — Scandinavian Defense — Modern Variation"]
+[Opening "Scandinavian Defense"]
+1. e4 { Centre. } 1... d5 { Scandinavian. } 2. exd5 { Take. } 2... Nf6 { Modern. } 3. d4 { Space. } 3... Nxd5 { Recapture. } 4. Nf3 { Develop. } 4... g6 { Fianchetto. } 5. c4 { Ask. } 5... Nb6 { Retreat. } 6. Nc3 { Develop. } 6... Bg7 { Complete. } 7. Be3 { Support. } 7... O-O { Castle. } 8. Be2 { Quiet. } 8... Nc6 { Pressure d4. } *`,
 
   'Caro-Kann Defense repertoire': `[Event "Sample game — Caro-Kann Defense repertoire"]
 [Opening "Caro-Kann Defense"]

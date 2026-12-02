@@ -83,6 +83,18 @@ const NIMZO = `[Event "Nimzo-Indian Defense repertoire"]
 `
 
 /** Idea-first notes; rejected tries live as real PGN branches, not prose move dumps. Every ply annotated. */
+const SCANDINAVIAN = `[Event "Scandinavian Defense repertoire"]
+[Opening "Scandinavian Defense"]
+
+1. e4 { Claim the centre. } 1... d5 { Scandinavian — hit e4 at once and force an early queen decision. } 2. exd5 { Take the pawn. } 2... Qxd5 { Main Classical — bring the queen out and be ready to lose a tempo. } ( 2... Nf6 { Modern Scandinavian — delay the queen; recover with ...Nxd5. } 3. d4 { Claim space. } 3... Nxd5 { Recapture. } 4. Nf3 { Develop. } 4... Bg4 { Pin and free the bishop. } 5. Be2 { Break the pin calmly. } 5... e6 { Solid shell. } 6. O-O { Castle. } 6... Be7 { Develop. } 7. c4 { Ask the knight. } 7... Nb6 { Retreat — Modern Scandinavian middlegame. } ) 3. Nc3 { Develop with a tempo on the queen. } 3... Qa5 { Classical nest — keep an eye on the a5–e1 diagonal. } ( 3... Qd6 { Alternative queen post — eyes the kingside and d-file. } 4. d4 { Centre. } 4... Nf6 { Develop. } 5. Nf3 { Develop. } 5... a6 { Soften Nb5. } 6. g3 { Fianchetto plan. } 6... Bg4 { Pin. } 7. Bg2 { Diagonal. } 7... Nc6 { Pressure. } ) 4. d4 { Take the centre while Black’s queen is out. } 4... Nf6 { Develop and watch e4/d5 squares. } 5. Nf3 { Natural development. } 5... Bg4 { Classical pin — fight for the dark squares. } ( 5... Bf5 { Bishop outside without the pin. } 6. Bc4 { Eye f7. } 6... e6 { Solidify. } 7. Bd2 { Prepare Nb5 / unpin ideas. } 7... c6 { Nest for the queen. } 8. O-O { Castle. } 8... Nbd7 { Support ...e5/...c5 later. } ) 6. h3 { Ask the bishop. } 6... Bh5 { Keep the pin. } 7. g4 { Gain space and kick. } 7... Bg6 { Retreat. } 8. Ne5 { Jump into the hole — classic Scandinavian pressure. } 8... e6 { Solidify. } 9. Bg2 { Finish development. } 9... c6 { Nest and prepare ...Nbd7 — Classical Scandinavian shell. } *
+
+[Event "Scandinavian Defense — Modern"]
+[Opening "Scandinavian Defense: Modern Variation"]
+
+1. e4 { Centre. } 1... d5 { Scandinavian. } 2. exd5 { Take. } 2... Nf6 { Modern — recover later and keep the queen home. } 3. d4 { Space. } 3... Nxd5 { Recapture. } 4. Nf3 { Develop. } 4... g6 { Fianchetto flavour. } 5. c4 { Ask the knight. } 5... Nb6 { Retreat. } 6. Nc3 { Develop. } 6... Bg7 { Complete. } 7. Be3 { Support. } 7... O-O { Castle. } 8. Be2 { Quiet. } 8... Nc6 { Pressure d4 — Modern Scandinavian pressure on the centre. } *
+`
+
+/** Idea-first notes; rejected tries live as real PGN branches, not prose move dumps. Every ply annotated. */
 const ITALIAN = `[Event "Italian Game repertoire"]
 [Opening "Italian Game"]
 
@@ -239,6 +251,26 @@ async function main() {
       'Chapter intro: Symmetrical English with an early ...e5 Botvinnik setup — restrain b4 with ...a5, then choose your break.',
       'Restrain b4 with …a5, then choose between kingside expansion and central breaks.',
       eng[1]!,
+    ))
+  }
+
+  const scan = treesFromBlob(SCANDINAVIAN)
+  results.push(await upsert(
+    'Scandinavian Defense repertoire%',
+    'Scandinavian Defense repertoire (MCO-15)',
+    'Modern Chess Openings · Semi-Open Games',
+    'Before the moves: Scandinavian Defense from MCO — 1.e4 d5. The Classical queen check (...Qxd5–Qa5) is the main shell; the Modern (...Nf6) recovers without early queen walks. Branches live on the board.',
+    'After …Qa5, nest with …c6 and finish development before …c5/…e5; in the Modern, pressure d4 with pieces, not premature pawn grabs.',
+    scan[0]!,
+  ))
+  if (scan[1]) {
+    results.push(await upsert(
+      'Scandinavian Defense — Modern%',
+      'Scandinavian Defense — Modern Variation (MCO-15)',
+      'Modern Chess Openings · Scandinavian Defense',
+      'Chapter intro: Modern Scandinavian (2…Nf6) — leave the queen home, fianchetto or develop quietly, and chip at White’s centre with piece pressure.',
+      'Don’t rush …c5 until development is ready; meet c4/Nc3 space with timely …Bg4/…Nc6 ideas.',
+      scan[1]!,
     ))
   }
 

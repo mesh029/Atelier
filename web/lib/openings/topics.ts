@@ -9,6 +9,7 @@ export type OpeningTopicId =
   | 'petroff'
   | 'caro'
   | 'french'
+  | 'scandinavian'
   | 'sicilian'
   | 'qg'
   | 'semi-slav'
@@ -83,109 +84,116 @@ export const OPENING_TOPICS: OpeningTopic[] = [
     order: 6,
   },
   {
+    id: 'scandinavian',
+    name: 'Scandinavian Defense',
+    short: 'Scandi',
+    blurb: '1.e4 d5 — Classical …Qxd5–Qa5 and Modern …Nf6 from MCO.',
+    order: 7,
+  },
+  {
     id: 'qg',
     name: 'Queen’s Gambit',
     short: 'Q. Gambit',
     blurb: '1.d4 d5 2.c4 — Declined, Accepted, and Exchange ideas.',
-    order: 7,
+    order: 8,
   },
   {
     id: 'semi-slav',
     name: 'Semi-Slav Defense',
     short: 'Semi-Slav',
     blurb: '1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 e6 — top-level workhorse.',
-    order: 8,
+    order: 9,
   },
   {
     id: 'slav',
     name: 'Slav Defense',
     short: 'Slav',
     blurb: '1.d4 d5 2.c4 c6 — rock-solid Black reply from MCO.',
-    order: 9,
+    order: 10,
   },
   {
     id: 'catalan',
     name: 'Catalan Opening',
     short: 'Catalan',
     blurb: '1.d4 Nf6 2.c4 e6 3.g3 — positional pressure; Kramnik/Carlsen favourite.',
-    order: 10,
+    order: 11,
   },
   {
     id: 'nimzo',
     name: 'Nimzo-Indian Defense',
     short: 'Nimzo',
     blurb: '1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 — pin, restrain e4, fight for dark squares.',
-    order: 11,
+    order: 12,
   },
   {
     id: 'qid',
     name: 'Queen’s Indian Defense',
     short: 'Q. Indian',
     blurb: '1.d4 Nf6 2.c4 e6 3.Nf3 b6 — flexible anti-Nimzo; Karpov classic.',
-    order: 12,
+    order: 13,
   },
   {
     id: 'grunfeld',
     name: 'Grünfeld Defense',
     short: 'Grünfeld',
     blurb: '1.d4 Nf6 2.c4 g6 3.Nc3 d5 — hypermodern centre strike; Fischer/Kasparov.',
-    order: 13,
+    order: 14,
   },
   {
     id: 'kid',
     name: 'King’s Indian Defense',
     short: 'KID',
     blurb: '1.d4 Nf6 2.c4 g6 — Classical King’s Indian from MCO.',
-    order: 14,
+    order: 15,
   },
   {
     id: 'benoni',
     name: 'Benoni Defense',
     short: 'Benoni',
     blurb: '1.d4 Nf6 2.c4 c5 — unbalanced structures strong players must handle.',
-    order: 15,
+    order: 16,
   },
   {
     id: 'english',
     name: 'English Opening',
     short: 'English',
     blurb: '1.c4 — Symmetrical and reversed-Sicilian ideas from MCO.',
-    order: 16,
+    order: 17,
   },
   {
     id: 'reti',
     name: 'Réti Opening',
     short: 'Réti',
     blurb: '1.Nf3 — flexible flank start; top scorer in 2000+ online data.',
-    order: 17,
+    order: 18,
   },
   {
     id: 'london',
     name: 'London System',
     short: 'London',
     blurb: '1.d4 + Bf4 family from MCO’s Queen’s Pawn games.',
-    order: 18,
+    order: 19,
   },
   {
     id: 'bird',
     name: 'Bird Opening',
     short: 'Bird',
     blurb: '1.f4 repertoire from MCO — main line, From’s Gambit, and ...c5.',
-    order: 19,
+    order: 20,
   },
   {
     id: 'games',
     name: 'Annotated games',
     short: 'Games',
     blurb: 'Model games to see plans survive the opening.',
-    order: 20,
+    order: 21,
   },
   {
     id: 'strategy',
     name: 'Strategy & imbalances',
     short: 'Strategy',
     blurb: 'Silman-style positional lessons — keep separate from repertoire drills.',
-    order: 21,
+    order: 22,
   },
 ]
 
@@ -218,6 +226,7 @@ export function topicIdForLesson(lesson: LessonSummary): OpeningTopicId {
   if (/queen'?s?\s*gambit|\bq\.?\s*gambit\b|\bqgd\b|\bqga\b/.test(text)) return 'qg'
   if (/caro.?kann|\bcaro\b/.test(text)) return 'caro'
   if (/\bfrench\b/.test(text)) return 'french'
+  if (/\bscandinavian\b|\bscandi\b|center\s*counter/i.test(text)) return 'scandinavian'
   if (/\bsicilian\b/.test(text)) return 'sicilian'
   if (/king'?s?\s*indian|\bkid\b/.test(text)) return 'kid'
   if (/nimzo/.test(text)) return 'nimzo'
@@ -315,6 +324,10 @@ export function chapterLabel(lesson: LessonSummary, topicId: OpeningTopicId) {
   }
   if (topicId === 'french') {
     if (/advance/i.test(title)) return 'Advance Variation'
+    if (/repertoire|classical|main/i.test(title)) return 'Main repertoire'
+  }
+  if (topicId === 'scandinavian') {
+    if (/modern/i.test(title)) return 'Modern Variation'
     if (/repertoire|classical|main/i.test(title)) return 'Main repertoire'
   }
   if (topicId === 'sicilian') {

@@ -616,6 +616,7 @@ export function ModePanel(props: {
             : topicId === 'italian' ? 'Italian Game'
               : topicId === 'caro' ? 'Caro-Kann Defense'
                 : topicId === 'french' ? 'French Defense'
+                  : topicId === 'scandinavian' ? 'Scandinavian Defense'
                   : (props.studyMeta?.opening || props.trainingOpening || '')
         return (
         <div className={`book-reader tools-book-panel${isOpeningTopic ? ' opening-hub' : ''}`}>
