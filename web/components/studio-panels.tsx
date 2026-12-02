@@ -658,7 +658,7 @@ export function ModePanel(props: {
           {isOpeningTopic && (props.showSamePosition || props.sampleGameLabel || (props.studyPly ?? 0) >= 1) ? (
             <div className="opening-games-card phone-merge-card" aria-live="polite">
               <div className="opening-games-head">
-                <span className="eyebrow">SAME POSITION</span>
+                <span className="eyebrow">GAMES IN THIS LINE</span>
                 {props.sampleGameLabel ? (
                   <button type="button" className="middlegame-refresh" onClick={() => props.onReturnToRepertoire?.()}>Back to study</button>
                 ) : (

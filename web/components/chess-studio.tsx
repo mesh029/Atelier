@@ -2164,19 +2164,19 @@ export function ChessStudio({
                 </section>
               ) : null}
 
-              {/* Real masters for this FEN (Lichess) — not synthetic chapter clones. */}
+              {/* Games played in this line — updates as you step the MCO repertoire. */}
               {!sampleGameLabel && showSamePosition ? (
-                <section className={`study-related-games${mobileApp ? ' compact-merge' : ''}`} aria-label="Related master games">
+                <section className={`study-related-games${mobileApp ? ' compact-merge' : ''}`} aria-label="Games in this line">
                   <div className="opening-games-head">
-                    <span className="eyebrow">SAME POSITION</span>
+                    <span className="eyebrow">GAMES IN THIS LINE</span>
                     <small className="opening-games-count">{masterGames.length ? `${Math.min(masterGames.length, mobileApp ? 3 : 5)} games` : '…'}</small>
                   </div>
                   {masterGames.length > 0 ? (
                     <>
                       <p className="opening-games-empty">
                         {mobileApp
-                          ? 'Tap a master game to merge it onto this spot — Back to study returns to your line.'
-                          : 'How masters continued from this exact position — open one, then return to the study.'}
+                          ? 'Tap a game to see how it was played from here — Back to study returns to your line.'
+                          : 'Games reached from this spot in the line — open one to see how it was played, then return.'}
                       </p>
                       <ul className={`opening-games-list${mobileApp ? ' chip-row' : ''}`}>
                         {masterGames.slice(0, mobileApp ? 3 : 5).map((game, index) => {
