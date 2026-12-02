@@ -495,6 +495,8 @@ export function ModePanel(props: {
   masterGames?: { id: string | null; white: string; black: string; year: number | null; winner: string | null; san: string | null }[]
   /** Current ply — used to hide noisy extras until kids are deeper in the line. */
   studyPly?: number
+  /** Prefer this over studyPly alone — board slides reset ply to 0 on mid-line FENs. */
+  showSamePosition?: boolean
   sampleGameLabel?: string | null
   onEnterSampleGame?: (game: { id: string | null; white: string; black: string; year: number | null; san: string | null }) => void
   onReturnToRepertoire?: () => void
@@ -647,7 +649,7 @@ export function ModePanel(props: {
             <p className="opening-games-empty">No side lines on this move. Use Next under the board to keep reading.</p>
           )}
 
-          {isOpeningTopic && ((props.studyPly ?? 0) >= 1 || props.sampleGameLabel) ? (
+          {isOpeningTopic && (props.showSamePosition || props.sampleGameLabel || (props.studyPly ?? 0) >= 1) ? (
             <div className="opening-games-card phone-merge-card" aria-live="polite">
               <div className="opening-games-head">
                 <span className="eyebrow">SAME POSITION</span>

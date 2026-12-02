@@ -617,9 +617,12 @@ export function ChessStudio({
     let cancel = false
     // Master-database context only — live eval comes from in-browser Stockfish.
     void fetch(`/api/research?fen=${encodeURIComponent(node.fen)}`)
-      .then((response) => response.json())
-      .then((data) => {
-        if (cancel) return
+      .then(async (response) => {
+        const data = await response.json().catch(() => null)
+        if (cancel || !data || data.error) {
+          if (!cancel) setResearchText('Master database could not be loaded for this position.')
+          return
+        }
         const moves = (data.explorer?.moves ?? []).slice(0, 6) as { san: string; white: number; black: number }[]
         setMasterMoves(moves)
         const games = Array.isArray(data.explorer?.games)
@@ -1521,6 +1524,11 @@ export function ChessStudio({
   }), [game])
 
   const ply = session.index
+  const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+  // Board slides call setFen() and reset the tree to a single node (ply 0) on a mid-line
+  // position — gating on ply alone hid SAME POSITION. Show whenever we're past start.
+  const positionPastStart = ply >= 1 || node.fen !== START_FEN
+  const showSamePosition = isOpeningTopic && !bookPuzzle && positionPastStart
   const previewLine = previewPlan ? activePlanLine(previewPlan, previewVariationId) : null
   const boardArrows = previewLine ? [...node.arrows, ...previewLine.arrows] : node.arrows
   const boardMarks = previewLine ? [...node.marks, ...previewLine.marks] : node.marks
@@ -2139,8 +2147,8 @@ export function ChessStudio({
                 </section>
               ) : null}
 
-              {/* Opening repertoire: show masters games for this FEN even when slides are on (board unlocked). */}
-              {!bookPuzzle && !sampleGameLabel && isOpeningTopic && boardUnlocked && ply >= 1 ? (
+              {/* Opening repertoire: masters for this FEN. Do not gate on ply — board slides reset ply to 0. */}
+              {!sampleGameLabel && showSamePosition ? (
                 <section className={`study-related-games${mobileApp ? ' compact-merge' : ''}`} aria-label="Related master games">
                   <div className="opening-games-head">
                     <span className="eyebrow">SAME POSITION</span>
@@ -2428,9 +2436,10 @@ export function ChessStudio({
               engineEval={engineEval}
               evalAnalyzing={liveEval.analyzing}
               evalDepth={liveEval.depth}
-              masterMoves={ply >= 2 ? masterMoves : []}
-              masterGames={ply >= 1 ? masterGames : []}
+              masterMoves={positionPastStart ? masterMoves : []}
+              masterGames={showSamePosition || Boolean(sampleGameLabel) ? masterGames : []}
               studyPly={ply}
+              showSamePosition={showSamePosition || Boolean(sampleGameLabel)}
               sampleGameLabel={sampleGameLabel}
               onEnterSampleGame={(game) => { void enterSampleGame(game) }}
               onReturnToRepertoire={returnToRepertoire}

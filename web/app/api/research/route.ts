@@ -12,8 +12,17 @@ export async function GET(request: Request) {
     return Response.json({ quota: coachQuota(user.id) })
   }
   if (!validateFen(fen)) return Response.json({ error: 'That position is not legal.' }, { status: 400 })
-  const research = await positionResearch(validateFen(fen)!)
-  return Response.json(research)
+  try {
+    const research = await positionResearch(validateFen(fen)!)
+    return Response.json(research)
+  } catch {
+    // Last resort: never 500 the masters panel — empty payload keeps the UI stable.
+    return Response.json({
+      explorer: { opening: null, eco: null, white: 0, draws: 0, black: 0, moves: [], games: [] },
+      engine: null,
+      explanation: '',
+    })
+  }
 }
 
 export async function POST(request: Request) {

@@ -44,41 +44,60 @@ export async function processNextJob() {
   return true
 }
 
+const emptyExplorer: ExplorerSummary = { opening: null, eco: null, white: 0, draws: 0, black: 0, moves: [], games: [] }
+
+/** Masters explorer must work even when Postgres/Aiven cache is down or slow. */
 export async function positionResearch(fen: string, force = false) {
-  await ensureSchema()
   const key = cacheIdentity(fen)
-  if (!process.env.DATABASE_URL) {
-    const [explorer, engine] = await Promise.all([
-      fetchExplorer(fen).catch(() => null),
-      evaluateFen(fen),
-    ])
-    return {
-      explorer: explorer ?? { opening: null, eco: null, white: 0, draws: 0, black: 0, moves: [], games: [] },
-      engine,
-      explanation: '',
+  let cached: { explorer: unknown; engine: unknown; explanation: string | null; expiresAt: Date } | null = null
+
+  if (process.env.DATABASE_URL) {
+    try {
+      await ensureSchema()
+      const [row] = await db.select().from(researchCache).where(eq(researchCache.fenKey, key)).limit(1)
+      cached = row ?? null
+    } catch {
+      cached = null
     }
   }
-  const [cached] = await db.select().from(researchCache).where(eq(researchCache.fenKey, key)).limit(1)
+
   const fresh = cached && cached.expiresAt.getTime() > Date.now() && cached.explorer && cached.engine
   if (fresh && !force) {
-    return { explorer: cached.explorer as ExplorerSummary, engine: cached.engine as EngineReport, explanation: cached.explanation ?? '' }
+    return {
+      explorer: cached.explorer as ExplorerSummary,
+      engine: cached.engine as EngineReport,
+      explanation: cached.explanation ?? '',
+    }
   }
+
   const [explorer, engine] = await Promise.all([
-    fetchExplorer(fen).catch(() => cached?.explorer as ExplorerSummary | undefined),
+    fetchExplorer(fen).catch(() => (cached?.explorer as ExplorerSummary | undefined) ?? null),
     evaluateFen(fen),
   ])
-  const expiresAt = new Date(Date.now() + DAY)
-  await db.insert(researchCache).values({
-    fenKey: key,
-    explorer: explorer ?? null,
+
+  if (process.env.DATABASE_URL) {
+    try {
+      const expiresAt = new Date(Date.now() + DAY)
+      await db.insert(researchCache).values({
+        fenKey: key,
+        explorer: explorer ?? null,
+        engine,
+        explanation: cached?.explanation ?? null,
+        expiresAt,
+      }).onConflictDoUpdate({
+        target: researchCache.fenKey,
+        set: { explorer: explorer ?? null, engine, expiresAt },
+      })
+    } catch {
+      // Cache write is best-effort — never fail the masters lookup.
+    }
+  }
+
+  return {
+    explorer: (explorer ?? emptyExplorer) as ExplorerSummary,
     engine,
-    explanation: cached?.explanation ?? null,
-    expiresAt,
-  }).onConflictDoUpdate({
-    target: researchCache.fenKey,
-    set: { explorer: explorer ?? null, engine, expiresAt },
-  })
-  return { explorer: (explorer ?? { opening: null, eco: null, white: 0, draws: 0, black: 0, moves: [], games: [] }) as ExplorerSummary, engine, explanation: cached?.explanation ?? '' }
+    explanation: cached?.explanation ?? '',
+  }
 }
 
 export async function storeExplanation(fen: string, userId: string, sans: string[]) {
