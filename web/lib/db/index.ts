@@ -16,8 +16,11 @@ function poolConfig(rawUrl: string | undefined) {
     connectionString,
     ssl: { rejectUnauthorized: false },
     // Aiven free / small plans allow few connections — keep the pool tiny.
-    max: 3,
-    idleTimeoutMillis: 10_000,
+    max: 2,
+    idleTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 30_000,
+    // Prefer IPv4 — some hosts fail on IPv6 mapped Aiven addresses.
+    family: 4,
   }
 }
 
