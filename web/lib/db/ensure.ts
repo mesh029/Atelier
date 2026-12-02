@@ -121,8 +121,14 @@ let ready: Promise<void> | null = null
 
 export function ensureSchema() {
   if (!process.env.DATABASE_URL) return Promise.resolve()
-  ready = (async () => {
-    for (const statement of statements) await pool.query(statement)
-  })()
+  // Memoize — re-running every call exhausted Aiven’s tiny pool and blew up RSC navigations.
+  if (!ready) {
+    ready = (async () => {
+      for (const statement of statements) await pool.query(statement)
+    })().catch((error) => {
+      ready = null
+      throw error
+    })
+  }
   return ready
 }

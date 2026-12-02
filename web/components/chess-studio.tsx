@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Chess } from 'chess.js'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLiveEval } from '@/hooks/use-live-eval'
 import {
   addArrow,
@@ -613,10 +613,18 @@ export function ChessStudio({
     return () => { cancel = true }
   }, [])
 
+  // At the opening start, peek one ply ahead so SAME POSITION shows useful masters immediately.
+  const researchFen = useMemo(() => {
+    const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    if (!isOpeningTopic || node.fen !== START) return node.fen
+    const childId = node.childIds.find((id) => session.tree.nodes[id]?.isMainline) ?? node.childIds[0]
+    return childId ? (session.tree.nodes[childId]?.fen || node.fen) : node.fen
+  }, [isOpeningTopic, node.fen, node.childIds, session.tree.nodes])
+
   useEffect(() => {
     let cancel = false
     // Master-database context only — live eval comes from in-browser Stockfish.
-    void fetch(`/api/research?fen=${encodeURIComponent(node.fen)}`)
+    void fetch(`/api/research?fen=${encodeURIComponent(researchFen)}`)
       .then(async (response) => {
         const data = await response.json().catch(() => null)
         if (cancel || !data || data.error) {
@@ -646,7 +654,7 @@ export function ChessStudio({
         setResearchText('Master database could not be loaded for this position.')
       })
     return () => { cancel = true }
-  }, [mode, node.fen])
+  }, [mode, researchFen])
 
   function focusBoard() {
     boardColumnRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
@@ -1528,12 +1536,20 @@ export function ChessStudio({
   // Board slides call setFen() and reset the tree to a single node (ply 0) on a mid-line
   // position — gating on ply alone hid SAME POSITION. Show whenever we're past start.
   const positionPastStart = ply >= 1 || node.fen !== START_FEN
-  // Masters panel for every opening study (not only after a step) — empty state while loading is fine.
+  // Masters panel for every opening study — peeks one ply ahead at the start so the list isn’t empty.
   const showSamePosition = isOpeningTopic && !bookPuzzle
   const chapterRelatedGames = useMemo(
     () => (isOpeningTopic ? sampleGamesForTopic(lessons, activeTopicId) : []),
     [isOpeningTopic, lessons, activeTopicId],
   )
+  function goToLesson(id: string) {
+    startTransition(() => {
+      setRailOpen(false)
+      setCoachOpen(false)
+      setShelfBrowse(false)
+      router.push(`/study/${id}`)
+    })
+  }
   const previewLine = previewPlan ? activePlanLine(previewPlan, previewVariationId) : null
   const boardArrows = previewLine ? [...node.arrows, ...previewLine.arrows] : node.arrows
   const boardMarks = previewLine ? [...node.marks, ...previewLine.marks] : node.marks
@@ -1740,7 +1756,7 @@ export function ChessStudio({
           progress={progress}
           lessons={lessons}
           selectedId={lessonId}
-          onSelectLesson={(id) => { setRailOpen(false); setCoachOpen(false); setShelfBrowse(false); router.push(`/study/${id}`) }}
+          onSelectLesson={goToLesson}
           onCompleteLesson={() => { void recordChessProgress({ type: 'lessonComplete', lessonId: savedId || lessonId }).then(setProgress).catch(() => setProgressNotice('Progress could not be saved just now.')) }}
           lessonCompleted={progress.completedLessonIds.includes(savedId || lessonId)}
           studyMeta={studyMeta}
@@ -2072,7 +2088,7 @@ export function ChessStudio({
                       <button
                         type="button"
                         className="study-celebrate-next"
-                        onClick={() => { setCelebrate(false); setCoachOpen(false); setShelfBrowse(false); router.push(`/study/${nextChapter.id}`) }}
+                        onClick={() => { setCelebrate(false); goToLesson(nextChapter.id) }}
                       >
                         Next chapter <ArrowRight size={16} />
                       </button>
@@ -2135,9 +2151,9 @@ export function ChessStudio({
                   onPrevChapter={() => {
                     const index = classPlaylist.findIndex((item) => item.id === (savedId || lessonId))
                     const prev = index > 0 ? classPlaylist[index - 1] : null
-                    if (prev) router.push(`/study/${prev.id}`)
+                        if (prev) goToLesson(prev.id)
                   }}
-                  onNextChapter={() => nextChapter && router.push(`/study/${nextChapter.id}`)}
+                  onNextChapter={() => nextChapter && goToLesson(nextChapter.id)}
                   onMarkStudied={() => { void recordChessProgress({ type: 'lessonComplete', lessonId: savedId || lessonId }).then(setProgress).catch(() => setProgressNotice('Progress could not be saved just now.')) }}
                 />
               ) : null}
@@ -2165,7 +2181,7 @@ export function ChessStudio({
                       <li key={game.id}>
                         <button
                           type="button"
-                          onClick={() => { setRailOpen(false); setCoachOpen(false); router.push(`/study/${game.id}`) }}
+                          onClick={() => goToLesson(game.id)}
                         >
                           <strong>{chapterLabel(game, 'games')}</strong>
                           <small>{game.takeaway?.slice(0, 48) || game.subtitle || 'model game'}</small>
@@ -2181,7 +2197,7 @@ export function ChessStudio({
                 <section className={`study-related-games${mobileApp ? ' compact-merge' : ''}`} aria-label="Related master games">
                   <div className="opening-games-head">
                     <span className="eyebrow">SAME POSITION</span>
-                    <small className="opening-games-count">{masterGames.length ? `${Math.min(masterGames.length, mobileApp ? 3 : 5)} games` : positionPastStart ? '…' : 'start'}</small>
+                    <small className="opening-games-count">{masterGames.length ? `${Math.min(masterGames.length, mobileApp ? 3 : 5)} games` : '…'}</small>
                   </div>
                   {masterGames.length > 0 ? (
                     <>
@@ -2216,9 +2232,7 @@ export function ChessStudio({
                     <p className="opening-games-empty">
                       {researchText.includes('could not') || researchText.includes('No master games')
                         ? 'No related games for this exact spot yet.'
-                        : positionPastStart
-                          ? 'Looking up master games for this spot…'
-                          : 'Step a move to load masters for that exact position.'}
+                        : 'Looking up master games for this spot…'}
                     </p>
                   )}
                 </section>
@@ -2304,7 +2318,7 @@ export function ChessStudio({
                       onClick={() => {
                         const index = classPlaylist.findIndex((item) => item.id === (savedId || lessonId))
                         const prev = index > 0 ? classPlaylist[index - 1] : null
-                        if (prev) router.push(`/study/${prev.id}`)
+                        if (prev) goToLesson(prev.id)
                       }}
                     >
                       ← Chapter
@@ -2317,7 +2331,7 @@ export function ChessStudio({
                     <button
                       type="button"
                       disabled={!nextChapter}
-                      onClick={() => nextChapter && router.push(`/study/${nextChapter.id}`)}
+                      onClick={() => nextChapter && goToLesson(nextChapter.id)}
                     >
                       Chapter →
                     </button>
@@ -2347,7 +2361,7 @@ export function ChessStudio({
               }}
               lesson={lesson}
               lessons={lessons}
-              onSelectLesson={(id) => router.push(`/study/${id}`)}
+              onSelectLesson={goToLesson}
               candidates={candidates}
               onExploreMove={(move) => {
                 focusBoard()
@@ -2541,7 +2555,7 @@ export function ChessStudio({
               comments={notes}
               onAddComment={(text) => { void remember(commentSquare ? addNote(session, { square: commentSquare, text }) : setComment(session, text), { persist: true }) }}
               onImportPgn={(pgn) => { try { const tree = treeFromPgn(pgn); setSession(createSession(tree)); enterMode('book'); return null } catch (error) { return error instanceof Error ? error.message : 'This PGN could not be read.' } }}
-              onLoadSample={() => { router.push('/study/corzo-capablanca') }}
+              onLoadSample={() => { goToLesson('corzo-capablanca') }}
               playing={playing}
               onTogglePlay={() => setPlaying((current) => !current)}
               studyMeta={studyMeta}
@@ -2558,7 +2572,7 @@ export function ChessStudio({
         ) : null}
         {!curriculum ? (
           celebrate && nextChapter ? (
-            <button type="button" className="bottom-continue" onClick={() => { setCelebrate(false); setCoachOpen(false); setShelfBrowse(false); router.push(`/study/${nextChapter.id}`) }}><ArrowRight /><span>Next chapter</span></button>
+            <button type="button" className="bottom-continue" onClick={() => { setCelebrate(false); goToLesson(nextChapter.id) }}><ArrowRight /><span>Next chapter</span></button>
           ) : (
             <button
               type="button"

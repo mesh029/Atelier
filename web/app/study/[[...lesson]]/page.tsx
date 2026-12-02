@@ -9,7 +9,9 @@ import { requireUser } from '@/lib/current-user'
 export default async function StudyPage({ params }: { params: Promise<{ lesson?: string[] }> }) {
   const route = await params
   const requested = route.lesson?.[0] || 'corzo-capablanca'
-  const appUser = await requireUser()
+
+  // Never let a DB/auth blip become an opaque React #441 during client navigations.
+  const appUser = await requireUser().catch(() => ({ id: 'local-guest', name: 'Guest', email: 'guest@local.atelier' }))
   const player = { name: appUser.name, email: appUser.email }
 
   const saved = await listLessons(appUser.id).catch(() => [])
@@ -53,7 +55,7 @@ export default async function StudyPage({ params }: { params: Promise<{ lesson?:
       studyMeta = {
         event: loaded.lesson.subtitle || undefined,
         opening: (
-          /^(Bird Opening|London System|Italian Game|Sicilian Defense|French Defense|Ruy Lopez|Queen'?s Gambit|King'?s Indian|English Opening)/i.exec(loaded.lesson.title)?.[1]
+          /^(Bird Opening|London System|Italian Game|Sicilian Defense|French Defense|Ruy Lopez|Scandinavian Defense|Queen'?s Gambit|King'?s Indian|English Opening)/i.exec(loaded.lesson.title)?.[1]
           || loaded.lesson.title.replace(/\s*[—(].*$/, '').replace(/\s+repertoire.*$/i, '').trim()
           || loaded.lesson.subtitle
           || undefined
