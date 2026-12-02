@@ -24,7 +24,34 @@ function loadEnv() {
 }
 
 function chapterKey(title: string) {
-  return title.replace(/\s*\(MCO.*?\)\s*/i, '').trim()
+  return title
+    .replace(/\s*\(MCO.*?\)\s*/i, '')
+    .replace(/\s*\(MCO Queen.?s Pawn family\)\s*/i, '')
+    .replace(/\u2026/g, '...') // normalize unicode ellipsis
+    .trim()
+}
+
+/** Resolve CHAPTER_GAMES entry with ellipsis / apostrophe normalization. */
+function samplePgnForChapter(title: string): { key: string; pgn: string } | null {
+  const key = chapterKey(title)
+  const candidates = [
+    key,
+    key.replace(/\.\.\./g, '…'),
+    key.replace(/'/g, '’'),
+    key.replace(/’/g, "'"),
+    key.replace(/…/g, '...'),
+  ]
+  for (const candidate of candidates) {
+    const pgn = CHAPTER_GAMES[candidate]
+    if (pgn) return { key: candidate, pgn }
+  }
+  // Fuzzy: any CHAPTER_GAMES key contained in the chapter key (or vice versa).
+  const lower = key.toLowerCase()
+  for (const [gameKey, pgn] of Object.entries(CHAPTER_GAMES)) {
+    const gk = gameKey.toLowerCase().replace(/\u2026/g, '...')
+    if (lower.includes(gk) || gk.includes(lower)) return { key: gameKey, pgn }
+  }
+  return null
 }
 
 /** Short every-ply illustrative PGN keyed by chapter title fragment. */
@@ -50,6 +77,10 @@ const CHAPTER_GAMES: Record<string, string> = {
 1. d4 { Queen’s pawn. } 1... Nf6 { Flexible. } 2. Nf3 { Develop. } 2... g6 { Fianchetto. } 3. Bf4 { London. } 3... Bg7 { Complete. } 4. e3 { Solid. } 4... O-O { Castle. } 5. Be2 { Quiet. } 5... d6 { Prepare. } 6. O-O { Castle. } 6... Nbd7 { Support. } 7. h3 { Nest. } 7... Qe8 { Prepare ...e5. } 8. c4 { Space. } 8... e5 { Break — meet calmly. } *`,
 
   'London System vs …e6': `[Event "Sample game — London System vs …e6"]
+[Opening "London System"]
+1. d4 { Queen’s pawn. } 1... d5 { Classical. } 2. Nf3 { Develop. } 2... Nf6 { Mirror. } 3. Bf4 { London. } 3... e6 { Solid. } 4. e3 { Support. } 4... Bd6 { Challenge. } 5. Bg3 { Keep. } 5... O-O { Castle. } 6. Nbd2 { Develop. } 6... c5 { Chip. } 7. c3 { Triangle. } 7... Nc6 { Pressure. } 8. Bd3 { Classical London vs …e6. } *`,
+
+  'London System vs ...e6': `[Event "Sample game — London System vs …e6"]
 [Opening "London System"]
 1. d4 { Queen’s pawn. } 1... d5 { Classical. } 2. Nf3 { Develop. } 2... Nf6 { Mirror. } 3. Bf4 { London. } 3... e6 { Solid. } 4. e3 { Support. } 4... Bd6 { Challenge. } 5. Bg3 { Keep. } 5... O-O { Castle. } 6. Nbd2 { Develop. } 6... c5 { Chip. } 7. c3 { Triangle. } 7... Nc6 { Pressure. } 8. Bd3 { Classical London vs …e6. } *`,
 
@@ -218,46 +249,47 @@ async function main() {
     }
   }
 
-  const mcoRows = await db.select().from(lessons).where(and(
-    eq(lessons.userId, GUEST_USER_ID),
-    ilike(lessons.title, '%(MCO%'),
-  ))
+  // All MCO / London / Bird repertoire chapters (not sample games themselves).
+  const allRows = await db.select().from(lessons).where(eq(lessons.userId, GUEST_USER_ID))
+  const mcoRows = allRows.filter((row) => {
+    if (/^Sample game/i.test(row.title)) return false
+    return /\(MCO|London System|Bird Opening|Queen.?s Pawn family/i.test(row.title)
+  })
 
   const results: unknown[] = []
   const missing: string[] = []
 
   for (const row of mcoRows) {
-    const key = chapterKey(row.title)
-    const pgn = CHAPTER_GAMES[key]
-    if (!pgn) {
+    const matched = samplePgnForChapter(row.title)
+    if (!matched) {
       missing.push(row.title)
       continue
     }
-    const sampleTitle = `Sample game — ${key}`
+    const { key, pgn } = matched
+    const sampleTitle = `Sample game — ${key.replace(/\.\.\./g, '…')}`
     const copy = `Sample game for the MCO chapter “${key}”. Illustrates the same opening ideas on a full illustrative game — step the notes with the board.`
     const takeaway = `After this sample, return to the repertoire chapter “${key}” and compare the plans.`
     let tree = parse(pgn)
     if (!(tree.nodes[tree.rootId]?.comment || '').trim()) {
       tree = updateNode(tree, tree.rootId, { comment: copy.slice(0, 1400) })
     }
-    const [found] = await db.select().from(lessons).where(and(
-      eq(lessons.userId, GUEST_USER_ID),
-      ilike(lessons.title, sampleTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
-    )).limit(1)
-    // ilike with escaped chars is wrong — use exact match via eq on normalized search
     const [found2] = await db.select().from(lessons).where(and(
       eq(lessons.userId, GUEST_USER_ID),
-      ilike(lessons.title, `Sample game — ${key.replace(/%/g, '')}%`),
+      ilike(lessons.title, 'Sample game — London System vs%e6%'),
+    )).limit(1).catch(() => [undefined])
+    const [existing] = await db.select().from(lessons).where(and(
+      eq(lessons.userId, GUEST_USER_ID),
+      ilike(lessons.title, `Sample game — ${key.replace(/%/g, '').replace(/\u2026/g, '%').replace(/\.\.\./g, '%')}%`),
     )).limit(1)
-    const existing = found2
-    if (existing) {
+    const rowExisting = existing || ( /london.*e6/i.test(key) ? found2 : undefined)
+    if (rowExisting) {
       await db.update(lessons).set({
         title: sampleTitle,
         subtitle: `MODEL GAME · ${key}`,
         copy,
         takeaway,
-      }).where(eq(lessons.id, existing.id))
-      await saveLessonTree(GUEST_USER_ID, existing.id, tree)
+      }).where(eq(lessons.id, rowExisting.id))
+      await saveLessonTree(GUEST_USER_ID, rowExisting.id, tree)
       results.push({ title: sampleTitle, nodes: Object.keys(tree.nodes).length, action: 'update', mainline: mainlineSans(tree).join(' ') })
     } else {
       const id = await createLessonFromTree({
