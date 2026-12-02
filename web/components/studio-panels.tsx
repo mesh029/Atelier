@@ -9,7 +9,7 @@ import type { ChessProgress } from '@/lib/progress'
 import type { MiddlegamePlan } from '@/lib/research/plan-types'
 import { planKey } from '@/lib/research/plan-types'
 import { evalWhiteShare, formatEval } from '@/lib/research/eval-format'
-import { chapterLabel, mcoChaptersForTopic, topicById, topicIdForLesson, type OpeningTopicId } from '@/lib/openings/topics'
+import { chapterLabel, isPrimaryChapter, mcoChaptersForTopic, topicById, topicIdForLesson, type OpeningTopicId } from '@/lib/openings/topics'
 import {
   STUDY_BOOKS,
   STUDY_LANES,
@@ -136,6 +136,11 @@ export function ProgressRail({
     setBrowseLane('books')
     setBrowseBook('mco')
     setBrowseTopic(topicId)
+    const chapters = mcoChaptersForTopic(lessons, topicId)
+    const target = chapters.find((item) => isPrimaryChapter(item, topicId)) ?? chapters[0]
+    // Always open the opening — chip clicks used to only filter the list, so the board
+    // stayed on whatever chapter you were already studying (e.g. Ruy while clicking Bird).
+    if (target) onSelectLesson(target.id)
   }
 
   const storyEyebrow = current ? studyEyebrowForLesson(current) : 'STUDY'

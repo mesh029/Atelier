@@ -201,16 +201,8 @@ function haystack(lesson: LessonSummary) {
   return `${lesson.id} ${lesson.title} ${lesson.subtitle} ${lesson.copy}`.toLowerCase()
 }
 
-export function topicIdForLesson(lesson: LessonSummary): OpeningTopicId {
-  const text = haystack(lesson)
-  const titleSub = `${lesson.title} ${lesson.subtitle}`.toLowerCase()
-  // Tournament Player chapters stay out of MCO topic chips / Games lane keywords.
-  if (/tournament player|dvoretsky|yusupov|analysing your own|analyzing your own|chessplayer'?s strengths/.test(titleSub)) {
-    return 'strategy'
-  }
-  // Annotated samples before keyword strategy matches (copy often says “king safety”).
-  if (/capablanca|corzo|sample game|havana 1901|vienna gambit/.test(text)) return 'games'
-  // Specific families before broader keyword matches.
+/** Opening family from a short string — title/subtitle first; never trust long copy alone. */
+function openingTopicFromText(text: string): OpeningTopicId | null {
   if (/semi.?slav/.test(text)) return 'semi-slav'
   if (/queen'?s?\s*indian|\bq\.?\s*indian\b|\bqid\b/.test(text)) return 'qid'
   if (/gr[uü]nfeld/.test(text)) return 'grunfeld'
@@ -226,15 +218,42 @@ export function topicIdForLesson(lesson: LessonSummary): OpeningTopicId {
   if (/queen'?s?\s*gambit|\bq\.?\s*gambit\b|\bqgd\b|\bqga\b/.test(text)) return 'qg'
   if (/caro.?kann|\bcaro\b/.test(text)) return 'caro'
   if (/\bfrench\b/.test(text)) return 'french'
-  if (/\bscandinavian\b|\bscandi\b|center\s*counter/i.test(text)) return 'scandinavian'
+  if (/\bscandinavian\b|\bscandi\b|center\s*counter/.test(text)) return 'scandinavian'
   if (/\bsicilian\b/.test(text)) return 'sicilian'
   if (/king'?s?\s*indian|\bkid\b/.test(text)) return 'kid'
   if (/nimzo/.test(text)) return 'nimzo'
   if (/\bslav\b/.test(text)) return 'slav'
   if (/\benglish\b/.test(text)) return 'english'
+  return null
+}
+
+export function topicIdForLesson(lesson: LessonSummary): OpeningTopicId {
+  const titleSub = `${lesson.title} ${lesson.subtitle}`.toLowerCase()
+  const text = haystack(lesson)
+  // Tournament Player chapters stay out of MCO topic chips / Games lane keywords.
+  if (/tournament player|dvoretsky|yusupov|analysing your own|analyzing your own|chessplayer'?s strengths/.test(titleSub)) {
+    return 'strategy'
+  }
+  // Model/sample games — title only. Copy often says “sample game” and was misrouting whole repertoires.
+  if (/^sample game\b/.test(titleSub) || /capablanca|corzo|havana 1901|vienna gambit/.test(titleSub)) return 'games'
+  // Prefer title/subtitle so long chapter copy cannot steal the topic.
+  const fromTitle = openingTopicFromText(titleSub)
+  if (fromTitle) return fromTitle
+  const fromAll = openingTopicFromText(text)
+  if (fromAll) return fromAll
   if (/reassess|silman|imbalance|diagram|space —|material —|initiative —|lead in development|king safety —|statics vs|planning —|pawn structure|minor piece|key file|weak square|control of a/.test(titleSub)) return 'strategy'
-  if (/opening principles|spot the fork|foundations|tactics/.test(text)) return 'strategy'
+  if (/opening principles|spot the fork|foundations|tactics/.test(titleSub)) return 'strategy'
   return 'games'
+}
+
+/** Model games that illustrate an opening topic (Sample game — …). */
+export function sampleGamesForTopic(lessons: LessonSummary[], topicId: OpeningTopicId) {
+  if (topicId === 'games' || topicId === 'strategy') return [] as LessonSummary[]
+  return lessons.filter((lesson) => {
+    if (!/^sample game\b/i.test(lesson.title)) return false
+    const rest = lesson.title.replace(/^sample game\s*[—–-]\s*/i, '').trim()
+    return openingTopicFromText(rest.toLowerCase()) === topicId
+  })
 }
 
 export function topicById(id: OpeningTopicId) {
@@ -271,11 +290,18 @@ export function chaptersForTopic(lessons: LessonSummary[], topicId: OpeningTopic
 
 /** MCO opening chapters only — excludes model games that share topic keywords. */
 export function mcoChaptersForTopic(lessons: LessonSummary[], topicId: OpeningTopicId) {
-  return chaptersForTopic(lessons, topicId).filter((lesson) => {
-    const text = haystack(lesson)
-    if (/capablanca|corzo|sample game|havana 1901|vienna gambit|lichess|imported/.test(text)) return false
-    if (/reassess|silman|imbalance|diagram \d+/.test(`${lesson.title} ${lesson.subtitle}`.toLowerCase())) return false
+  const chapters = chaptersForTopic(lessons, topicId).filter((lesson) => {
+    const titleSub = `${lesson.title} ${lesson.subtitle}`.toLowerCase()
+    if (/^sample game\b|capablanca|corzo|havana 1901|vienna gambit|lichess|imported/.test(titleSub)) return false
+    if (/reassess|silman|imbalance|diagram \d+/.test(titleSub)) return false
     return true
+  })
+  // Main repertoire first so opening chips open the spine chapter, not a side sketch.
+  return [...chapters].sort((a, b) => {
+    const ap = isPrimaryChapter(a, topicId) ? 0 : 1
+    const bp = isPrimaryChapter(b, topicId) ? 0 : 1
+    if (ap !== bp) return ap - bp
+    return a.title.localeCompare(b.title)
   })
 }
 

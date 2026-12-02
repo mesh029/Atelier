@@ -42,7 +42,7 @@ import { ChessBoard, type BoardTheme, type PieceStyle, type PieceTheme } from '@
 import { MoveTree } from '@/components/move-tree'
 import { pieceStyleChoices, pieceThemeChoices, PieceStylePreview } from '@/components/piece-sets'
 import { ModePanel, ProgressRail, type CommentNote, type StudioMode } from '@/components/studio-panels'
-import { chapterLabel, mcoChaptersForTopic, topicById, topicIdForLesson } from '@/lib/openings/topics'
+import { chapterLabel, mcoChaptersForTopic, sampleGamesForTopic, topicById, topicIdForLesson } from '@/lib/openings/topics'
 import {
   bookIdForLesson,
   chapterKindForLesson,
@@ -1528,7 +1528,12 @@ export function ChessStudio({
   // Board slides call setFen() and reset the tree to a single node (ply 0) on a mid-line
   // position — gating on ply alone hid SAME POSITION. Show whenever we're past start.
   const positionPastStart = ply >= 1 || node.fen !== START_FEN
-  const showSamePosition = isOpeningTopic && !bookPuzzle && positionPastStart
+  // Masters panel for every opening study (not only after a step) — empty state while loading is fine.
+  const showSamePosition = isOpeningTopic && !bookPuzzle
+  const chapterRelatedGames = useMemo(
+    () => (isOpeningTopic ? sampleGamesForTopic(lessons, activeTopicId) : []),
+    [isOpeningTopic, lessons, activeTopicId],
+  )
   const previewLine = previewPlan ? activePlanLine(previewPlan, previewVariationId) : null
   const boardArrows = previewLine ? [...node.arrows, ...previewLine.arrows] : node.arrows
   const boardMarks = previewLine ? [...node.marks, ...previewLine.marks] : node.marks
@@ -2147,12 +2152,36 @@ export function ChessStudio({
                 </section>
               ) : null}
 
-              {/* Opening repertoire: masters for this FEN. Do not gate on ply — board slides reset ply to 0. */}
+              {/* Chapter model games for this opening — always available while studying the repertoire. */}
+              {!sampleGameLabel && isOpeningTopic && !bookPuzzle && chapterRelatedGames.length > 0 ? (
+                <section className={`study-related-games${mobileApp ? ' compact-merge' : ''}`} aria-label="Chapter related games">
+                  <div className="opening-games-head">
+                    <span className="eyebrow">CHAPTER GAMES</span>
+                    <small className="opening-games-count">{chapterRelatedGames.length}</small>
+                  </div>
+                  <p className="opening-games-empty">Illustrative games for this opening — open one, then return from Library.</p>
+                  <ul className={`opening-games-list${mobileApp ? ' chip-row' : ''}`}>
+                    {chapterRelatedGames.slice(0, mobileApp ? 3 : 5).map((game) => (
+                      <li key={game.id}>
+                        <button
+                          type="button"
+                          onClick={() => { setRailOpen(false); setCoachOpen(false); router.push(`/study/${game.id}`) }}
+                        >
+                          <strong>{chapterLabel(game, 'games')}</strong>
+                          <small>{game.takeaway?.slice(0, 48) || game.subtitle || 'model game'}</small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
+              {/* Masters for this exact FEN — do not gate on ply; board slides reset ply to 0. */}
               {!sampleGameLabel && showSamePosition ? (
                 <section className={`study-related-games${mobileApp ? ' compact-merge' : ''}`} aria-label="Related master games">
                   <div className="opening-games-head">
                     <span className="eyebrow">SAME POSITION</span>
-                    <small className="opening-games-count">{masterGames.length ? `${Math.min(masterGames.length, mobileApp ? 3 : 5)} games` : '…'}</small>
+                    <small className="opening-games-count">{masterGames.length ? `${Math.min(masterGames.length, mobileApp ? 3 : 5)} games` : positionPastStart ? '…' : 'start'}</small>
                   </div>
                   {masterGames.length > 0 ? (
                     <>
@@ -2187,7 +2216,9 @@ export function ChessStudio({
                     <p className="opening-games-empty">
                       {researchText.includes('could not') || researchText.includes('No master games')
                         ? 'No related games for this exact spot yet.'
-                        : 'Looking up master games for this spot…'}
+                        : positionPastStart
+                          ? 'Looking up master games for this spot…'
+                          : 'Step a move to load masters for that exact position.'}
                     </p>
                   )}
                 </section>
@@ -2436,7 +2467,7 @@ export function ChessStudio({
               engineEval={engineEval}
               evalAnalyzing={liveEval.analyzing}
               evalDepth={liveEval.depth}
-              masterMoves={positionPastStart ? masterMoves : []}
+              masterMoves={masterMoves}
               masterGames={showSamePosition || Boolean(sampleGameLabel) ? masterGames : []}
               studyPly={ply}
               showSamePosition={showSamePosition || Boolean(sampleGameLabel)}

@@ -86,8 +86,11 @@ function haystack(lesson: LessonSummary) {
 }
 
 export function isModelGameLesson(lesson: LessonSummary) {
-  const text = haystack(lesson)
-  return /capablanca|corzo|vienna gambit|havana 1901|sample game|model game/.test(text)
+  // Title/subtitle only — chapter copy often says “sample game” and was kicking
+  // whole repertoires (Bird, London, Caro…) into the Games lane.
+  const titleSub = `${lesson.title} ${lesson.subtitle}`.toLowerCase()
+  return /^sample game\b/.test(titleSub)
+    || /capablanca|corzo|vienna gambit|havana 1901|\bmodel game\b/.test(titleSub)
 }
 
 export function isImportedLesson(lesson: LessonSummary) {
@@ -196,7 +199,7 @@ export function groupLessonsByBook(lessons: LessonSummary[]) {
 
 /** Opening topics inside the MCO book only — Games live in their own lane. */
 export const MCO_TOPIC_IDS: OpeningTopicId[] = [
-  'italian', 'ruy', 'scotch', 'petroff', 'sicilian', 'caro', 'french',
+  'italian', 'ruy', 'scotch', 'petroff', 'sicilian', 'caro', 'french', 'scandinavian',
   'qg', 'semi-slav', 'slav', 'catalan', 'nimzo', 'qid', 'grunfeld', 'kid', 'benoni',
   'english', 'reti', 'london', 'bird',
 ]
