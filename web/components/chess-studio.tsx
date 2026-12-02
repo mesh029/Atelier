@@ -42,7 +42,7 @@ import { ChessBoard, type BoardTheme, type PieceStyle, type PieceTheme } from '@
 import { MoveTree } from '@/components/move-tree'
 import { pieceStyleChoices, pieceThemeChoices, PieceStylePreview } from '@/components/piece-sets'
 import { ModePanel, ProgressRail, type CommentNote, type StudioMode } from '@/components/studio-panels'
-import { chapterLabel, mcoChaptersForTopic, sampleGamesForTopic, topicById, topicIdForLesson } from '@/lib/openings/topics'
+import { chapterLabel, mcoChaptersForTopic, topicById, topicIdForLesson } from '@/lib/openings/topics'
 import {
   bookIdForLesson,
   chapterKindForLesson,
@@ -1538,10 +1538,6 @@ export function ChessStudio({
   const positionPastStart = ply >= 1 || node.fen !== START_FEN
   // Masters panel for every opening study — peeks one ply ahead at the start so the list isn’t empty.
   const showSamePosition = isOpeningTopic && !bookPuzzle
-  const chapterRelatedGames = useMemo(
-    () => (isOpeningTopic ? sampleGamesForTopic(lessons, activeTopicId) : []),
-    [isOpeningTopic, lessons, activeTopicId],
-  )
   function goToLesson(id: string) {
     startTransition(() => {
       setRailOpen(false)
@@ -2168,31 +2164,7 @@ export function ChessStudio({
                 </section>
               ) : null}
 
-              {/* Chapter model games for this opening — always available while studying the repertoire. */}
-              {!sampleGameLabel && isOpeningTopic && !bookPuzzle && chapterRelatedGames.length > 0 ? (
-                <section className={`study-related-games${mobileApp ? ' compact-merge' : ''}`} aria-label="Chapter related games">
-                  <div className="opening-games-head">
-                    <span className="eyebrow">CHAPTER GAMES</span>
-                    <small className="opening-games-count">{chapterRelatedGames.length}</small>
-                  </div>
-                  <p className="opening-games-empty">Illustrative games for this opening — open one, then return from Library.</p>
-                  <ul className={`opening-games-list${mobileApp ? ' chip-row' : ''}`}>
-                    {chapterRelatedGames.slice(0, mobileApp ? 3 : 5).map((game) => (
-                      <li key={game.id}>
-                        <button
-                          type="button"
-                          onClick={() => goToLesson(game.id)}
-                        >
-                          <strong>{chapterLabel(game, 'games')}</strong>
-                          <small>{game.takeaway?.slice(0, 48) || game.subtitle || 'model game'}</small>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-
-              {/* Masters for this exact FEN — do not gate on ply; board slides reset ply to 0. */}
+              {/* Real masters for this FEN (Lichess) — not synthetic chapter clones. */}
               {!sampleGameLabel && showSamePosition ? (
                 <section className={`study-related-games${mobileApp ? ' compact-merge' : ''}`} aria-label="Related master games">
                   <div className="opening-games-head">
@@ -2204,7 +2176,7 @@ export function ChessStudio({
                       <p className="opening-games-empty">
                         {mobileApp
                           ? 'Tap a master game to merge it onto this spot — Back to study returns to your line.'
-                          : 'See how this line was played — open a game from here, then return to the study.'}
+                          : 'How masters continued from this exact position — open one, then return to the study.'}
                       </p>
                       <ul className={`opening-games-list${mobileApp ? ' chip-row' : ''}`}>
                         {masterGames.slice(0, mobileApp ? 3 : 5).map((game, index) => {
