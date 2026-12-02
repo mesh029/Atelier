@@ -5,7 +5,11 @@
   "scripts": {
     "dev": "pnpm --filter web dev",
     "dev:mobile": "pnpm --filter mobile start",
+    "build": "pnpm --filter web build",
+    "start": "pnpm --filter web start",
     "db": "pnpm --filter web db",
+    "db:bootstrap": "pnpm --filter web db:bootstrap",
+    "db:seed": "pnpm --filter web db:seed",
     "test": "pnpm --filter @atelier/chess test",
     "worker": "pnpm --filter web worker",
     "typecheck": "pnpm --filter web exec tsc --noEmit"

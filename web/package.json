@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "db": "tsx scripts/local-db.ts",
+    "db:bootstrap": "tsx scripts/bootstrap-db.ts",
+    "db:seed": "tsx scripts/seed-all.ts",
     "worker": "tsx worker/index.ts",
     "import:brain": "tsx scripts/import-brain.ts",
     "backup:test": "tsx scripts/test-backup-roundtrip.ts",

@@ -27,8 +27,6 @@ web/data/
 Brain/**
 !Brain/
 !Brain/README.md
-*.pdf
-*.epub
 !Brain/README.md
 
 # Mobile

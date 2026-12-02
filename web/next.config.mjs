@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Smaller deploy artifacts for Docker / Node hosts.
+  output: 'standalone',
   // Phone / LAN testing: Next.js 16 blocks /_next/* from non-localhost hosts
   // unless listed here. Without this the HTML may load but client JS never
   // hydrates — every button looks dead on a real phone.
@@ -8,7 +10,7 @@ const nextConfig = {
     '192.168.100.23',
   ],
   transpilePackages: ['@atelier/chess'],
-  serverExternalPackages: ['pdfjs-dist', 'tesseract.js'],
+  serverExternalPackages: ['pg', 'embedded-postgres', 'pdfjs-dist', 'tesseract.js'],
   async headers() {
     return [{
       source: '/(.*)',
