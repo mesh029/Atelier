@@ -647,7 +647,7 @@ export function ModePanel(props: {
             <p className="opening-games-empty">No side lines on this move. Use Next under the board to keep reading.</p>
           )}
 
-          {isOpeningTopic && ((props.studyPly ?? 0) >= 2 || props.sampleGameLabel) ? (
+          {isOpeningTopic && ((props.studyPly ?? 0) >= 1 || props.sampleGameLabel) ? (
             <div className="opening-games-card phone-merge-card" aria-live="polite">
               <div className="opening-games-head">
                 <span className="eyebrow">SAME POSITION</span>

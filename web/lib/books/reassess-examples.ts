@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import {
   createTree,
   mainlineSans,
@@ -12,6 +10,7 @@ import {
 import { CURATED_REASSESS } from '@/lib/books/curated-essentials'
 import { cleanChapterIntro } from '@/lib/study/reader-copy'
 import { looksLikeMoveDump } from '@/lib/books/reassess-reading-standard'
+import proseCacheJson from '@/lib/books/generated/reassess-prose-cache.json'
 
 export type ReassessStep = { san: string; comment?: string }
 
@@ -784,13 +783,7 @@ type ProseCacheEntry = {
 }
 
 function loadProseCache(): Record<string, ProseCacheEntry> {
-  try {
-    const file = path.join(process.cwd(), 'lib/books/generated/reassess-prose-cache.json')
-    const raw = readFileSync(file, 'utf8')
-    return JSON.parse(raw) as Record<string, ProseCacheEntry>
-  } catch {
-    return {}
-  }
+  return (proseCacheJson || {}) as Record<string, ProseCacheEntry>
 }
 
 /** Apply EPUB prose cache onto curated examples (FENs/steps stay curated). */

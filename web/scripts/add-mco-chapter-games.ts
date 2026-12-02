@@ -49,6 +49,10 @@ const CHAPTER_GAMES: Record<string, string> = {
 [Opening "London System"]
 1. d4 { Queen’s pawn. } 1... Nf6 { Flexible. } 2. Nf3 { Develop. } 2... g6 { Fianchetto. } 3. Bf4 { London. } 3... Bg7 { Complete. } 4. e3 { Solid. } 4... O-O { Castle. } 5. Be2 { Quiet. } 5... d6 { Prepare. } 6. O-O { Castle. } 6... Nbd7 { Support. } 7. h3 { Nest. } 7... Qe8 { Prepare ...e5. } 8. c4 { Space. } 8... e5 { Break — meet calmly. } *`,
 
+  'London System vs …e6': `[Event "Sample game — London System vs …e6"]
+[Opening "London System"]
+1. d4 { Queen’s pawn. } 1... d5 { Classical. } 2. Nf3 { Develop. } 2... Nf6 { Mirror. } 3. Bf4 { London. } 3... e6 { Solid. } 4. e3 { Support. } 4... Bd6 { Challenge. } 5. Bg3 { Keep. } 5... O-O { Castle. } 6. Nbd2 { Develop. } 6... c5 { Chip. } 7. c3 { Triangle. } 7... Nc6 { Pressure. } 8. Bd3 { Classical London vs …e6. } *`,
+
   'Italian Game repertoire': `[Event "Sample game — Italian Game repertoire"]
 [Opening "Italian Game"]
 1. e4 { Centre. } 1... e5 { Mirror. } 2. Nf3 { Threat. } 2... Nc6 { Defend. } 3. Bc4 { Italian. } 3... Bc5 { Giuoco. } 4. c3 { Prepare. } 4... Nf6 { Develop. } 5. d4 { Break. } 5... exd4 { Take. } 6. cxd4 { Recapture. } 6... Bb4+ { Check. } 7. Bd2 { Block. } 7... Bxd2+ { Trade. } 8. Nbxd2 { Develop. } 8... d5 { Challenge — open Italian middlegame. } *`,

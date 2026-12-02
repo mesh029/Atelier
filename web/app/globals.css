@@ -269,6 +269,16 @@ button { font: inherit; }
 .study-board-stage.is-hidden {
   display: none;
 }
+/* Chapter quizzes must always show a playable board (desktop + phone). */
+.chess-app.puzzle-active .study-board-stage.is-hidden {
+  display: block;
+}
+.chess-app.puzzle-active .study-board-locked {
+  display: none;
+}
+.chess-app.puzzle-active .board-layout.reading-focus {
+  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+}
 .study-board-locked {
   display: grid;
   gap: 8px;

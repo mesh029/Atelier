@@ -65,7 +65,7 @@ import {
 import { SLIDE_CATALOG } from '@/lib/study/slide-catalog'
 import { StudySlides } from '@/components/study-slides'
 import { PuzzleSolvePanel, nextBookPuzzle } from '@/components/puzzle-desk'
-import { bookPuzzlesForChapter, gradeBookPuzzle, type BookPuzzle } from '@/lib/puzzles/book-puzzles'
+import { bookPuzzlesForChapter, gradeBookPuzzle, puzzlesFromMainline, type BookPuzzle } from '@/lib/puzzles/book-puzzles'
 import { lessonLinksForTitle, primaryLessonIdForTitle } from '@/lib/puzzles/material-links'
 import { markPuzzleSolved, readSavedPuzzleIds, togglePuzzleSaved } from '@/lib/puzzles/progress-local'
 import { bumpQuizStreak, readQuizStreak, resetQuizStreak } from '@/lib/puzzles/quiz-streak'
@@ -265,8 +265,33 @@ export function ChessStudio({
     || Boolean(currentSlide && currentSlide.kind === 'board')
   const chapterPuzzleSet = useMemo(() => {
     if (!lesson) return [] as BookPuzzle[]
-    return bookPuzzlesForChapter(lesson.title)
-  }, [lesson])
+    const catalog = bookPuzzlesForChapter(lesson.title)
+    if (catalog.length) return catalog
+    const steps: { san: string; comment?: string }[] = []
+    let cursor = initialTree.nodes[initialTree.rootId]
+    while (cursor) {
+      const child = mainlineChild(initialTree, cursor.id)
+      if (!child?.san) break
+      steps.push({ san: child.san, comment: child.comment || undefined })
+      cursor = child
+    }
+    if (steps.length < 1) return [] as BookPuzzle[]
+    const rootFen = initialTree.nodes[initialTree.rootId]?.fen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    const source = /reassess|silman/i.test(lesson.subtitle || '')
+      ? 'reassess' as const
+      : /tournament|yusupov/i.test(lesson.subtitle || '')
+        ? 'tournament' as const
+        : 'mco' as const
+    return puzzlesFromMainline({
+      chapterTitle: lesson.title,
+      chapterSubtitle: lesson.subtitle || '',
+      rootFen,
+      steps,
+      source,
+      copy: lesson.copy || lesson.title,
+      takeaway: lesson.takeaway || 'Find the practical move that fits this chapter.',
+    })
+  }, [lesson, initialTree])
   const requiredChapterSolves = useMemo(() => {
     const slideReq = currentSlide?.kind === 'puzzle' ? currentSlide.requirePuzzleSolves : undefined
     const fromSlide = curriculum?.slides.find((s) => s.kind === 'puzzle')?.requirePuzzleSolves
@@ -870,8 +895,15 @@ export function ChessStudio({
 
   function openChapterPuzzles() {
     if (!lesson) return
-    const related = chapterPuzzleSet.length ? chapterPuzzleSet : bookPuzzlesForChapter(lesson.title)
-    if (currentSlide?.kind === 'puzzle') {
+    const related = chapterPuzzleSet
+    if (curriculum) {
+      const puzzleSlideIndex = curriculum.slides.findIndex((slide) => slide.kind === 'puzzle')
+      if (puzzleSlideIndex >= 0) {
+        setSlideIndex(puzzleSlideIndex)
+        const puzzleSlide = curriculum.slides[puzzleSlideIndex]!
+        setVisitedPuzzleIds((ids) => (ids.includes(puzzleSlide.id) ? ids : [...ids, puzzleSlide.id]))
+      }
+    } else if (currentSlide?.kind === 'puzzle') {
       setVisitedPuzzleIds((ids) => (ids.includes(currentSlide.id) ? ids : [...ids, currentSlide.id]))
     }
     if (related[0]) {
@@ -880,7 +912,7 @@ export function ChessStudio({
       setCheer(`Chapter set: ${chapterSolvedPuzzleIds.length}/${requiredChapterSolves} solved · ${related.length} quizzes`)
       return
     }
-    setCheer('No chapter quizzes linked yet — continue the board line, then check back')
+    setCheer('No solvable chapter quizzes yet — finish a few board moves, then try again')
   }
 
   function stepBack() {
@@ -2044,7 +2076,7 @@ export function ChessStudio({
                 </div>
               ) : null}
 
-              {!bookPuzzle && !curriculum && sampleGameLabel ? (
+              {!bookPuzzle && sampleGameLabel ? (
                 <section className={`study-related-games watching${mobileApp ? ' compact-merge' : ''}`} aria-label="Related master game">
                   <div className="opening-games-head">
                     <span className="eyebrow">RELATED GAME</span>
@@ -2107,7 +2139,8 @@ export function ChessStudio({
                 </section>
               ) : null}
 
-              {!bookPuzzle && !curriculum && !sampleGameLabel && isOpeningTopic && ply >= 2 ? (
+              {/* Opening repertoire: show masters games for this FEN even when slides are on (board unlocked). */}
+              {!bookPuzzle && !sampleGameLabel && isOpeningTopic && boardUnlocked && ply >= 1 ? (
                 <section className={`study-related-games${mobileApp ? ' compact-merge' : ''}`} aria-label="Related master games">
                   <div className="opening-games-head">
                     <span className="eyebrow">SAME POSITION</span>
@@ -2143,7 +2176,11 @@ export function ChessStudio({
                       </ul>
                     </>
                   ) : (
-                    <p className="opening-games-empty">Looking up master games for this spot…</p>
+                    <p className="opening-games-empty">
+                      {researchText.includes('could not') || researchText.includes('No master games')
+                        ? 'No related games for this exact spot yet.'
+                        : 'Looking up master games for this spot…'}
+                    </p>
                   )}
                 </section>
               ) : null}
@@ -2392,7 +2429,7 @@ export function ChessStudio({
               evalAnalyzing={liveEval.analyzing}
               evalDepth={liveEval.depth}
               masterMoves={ply >= 2 ? masterMoves : []}
-              masterGames={ply >= 2 ? masterGames : []}
+              masterGames={ply >= 1 ? masterGames : []}
               studyPly={ply}
               sampleGameLabel={sampleGameLabel}
               onEnterSampleGame={(game) => { void enterSampleGame(game) }}

@@ -288,81 +288,93 @@ function puzzlesFromCuratedMco(): BookPuzzle[] {
   return CURATED_MCO.flatMap((example) => puzzlesFromAnnotated(example, 'mco'))
 }
 
-/** Extra MCO opening packs (10 each, ≥5 middlegame) for openings not in CURATED_MCO. */
-const MCO_OPENING_PACKS: Array<{
-  opening: string
-  chapterTitle: string
-  theme: string
-  moments: Array<{ fen: string; solution: string; prompt: string; hints: [string, string, string] }>
-}> = [
-  {
-    opening: 'Italian Game',
-    chapterTitle: 'Italian Game (MCO-15)',
-    theme: 'Italian centre',
-    moments: [
-      { fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', solution: 'c3', prompt: 'Italian: prepare Classical or Pianissimo.', hints: ['Build a centre that can open while the bishop eyes f7.', 'c3 keeps both d4 and d3 plans.', 'Pawn to c3.'] },
-      { fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5', solution: 'd3', prompt: 'Pianissimo: keep the centre flexible.', hints: ['Quiet Italian — support e4 without rushing d4.', 'd3 is the Giuoco Pianissimo start.', 'd3.'] },
-      { fen: 'r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6', solution: 'O-O', prompt: 'Italian: castle before manoeuvres.', hints: ['Development first — king safety before knight tours.', 'Castle kingside.', 'O-O.'] },
-      { fen: 'r1bqk2r/bpp2ppp/p1np1n2/4p3/4P3/1BPP1N2/PP3PPP/RNBQ1RK1 w kq - 2 8', solution: 'Nbd2', prompt: 'Middlegame: start the Spanish-style knight walk.', hints: ['Black tucked …Ba7 — begin Nd2–f1–g3.', 'Queen’s knight heads kingside.', 'Nbd2.'] },
-      { fen: 'r1bq1rk1/bpp2ppp/p1np1n2/4p3/4P3/1BPP1N2/PP1N1PPP/R1BQ1RK1 w - - 4 9', solution: 'Re1', prompt: 'Pianissimo middlegame: support e4 and free f1.', hints: ['Prepare Nf1 by vacating e1 ideas.', 'Re1 is the classic connector.', 'Rook to e1.'] },
-      { fen: 'r1bq1rk1/bpp2pp1/p1np1n1p/4p3/4P3/1BPP1N2/PP1N1PPP/R1BQR1K1 w - - 0 10', solution: 'Nf1', prompt: 'Continue the classic knight walk.', hints: ['Quiet Italian — reroute toward g3.', 'f1 is the transfer square.', 'Nf1.'] },
-      { fen: 'r1bq1rk1/bpp2pp1/p1np1n1p/4p3/4P3/1BPP1N2/PP3PPP/R1BQRNK1 b - - 1 10', solution: 'Be6', prompt: 'Middlegame: challenge the Italian bishop.', hints: ['White’s bishop on b3 is strong — contest it.', '…Be6 is the standard challenge.', 'Bishop to e6.'] },
-      { fen: 'r2q1rk1/bpp2pp1/p1npbn1p/4p3/4P3/1BPP1N2/PP3PPP/R1BQRNK1 w - - 2 11', solution: 'Ng3', prompt: 'Land the knight tour.', hints: ['Finish the manoeuvre toward the kingside.', 'Ng3 eyes f5 / h5 ideas.', 'Ng3.'] },
-      { fen: 'r2q1rk1/bpp2pp1/p1npbn1p/4p3/4P3/1BPP1NN1/PP3PPP/R1BQR1K1 b - - 3 11', solution: 'Bxb3', prompt: 'Trade the Italian bishop.', hints: ['Clarify the e6–b3 tension.', '…Bxb3 damages White’s queenside structure story.', '…Bxb3.'] },
-      { fen: 'r2q1rk1/bpp2pp1/p1np1n1p/4p3/4P3/1bPP1NN1/PP3PPP/R1BQR1K1 w - - 0 12', solution: 'axb3', prompt: 'Recapture and keep the Pianissimo plan.', hints: ['Open the a-file; keep knights headed kingside.', 'axb3 is natural.', 'axb3.'] },
-    ],
-  },
-  {
-    opening: "Queen's Gambit",
-    chapterTitle: "Queen's Gambit (MCO-15)",
-    theme: "Queen's Gambit",
-    moments: [
-      { fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1', solution: 'd5', prompt: 'Meet 1.d4 with a classical centre.', hints: ['Stake the centre immediately.', '…d5 is the Queen’s Gambit invitation.', '…d5.'] },
-      { fen: 'rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2', solution: 'e6', prompt: 'Decline the gambit solidly.', hints: ['Support d5 without grabbing on c4 yet.', '…e6 is the Orthodox path.', '…e6.'] },
-      { fen: 'rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3', solution: 'Nf6', prompt: 'Develop toward the QGD shell.', hints: ['Pressure e4 ideas and prepare …Be7.', 'Knight to f6.', '…Nf6.'] },
-      { fen: 'rnbqkb1r/ppp2ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR b KQkq - 3 4', solution: 'Be7', prompt: 'Break the pin calmly.', hints: ['White pinned — unpin and prepare castling.', '…Be7 is Classical.', 'Bishop to e7.'] },
-      { fen: 'rnbq1rk1/ppp1bppp/4pn2/3p2B1/2PP4/2N1PN2/PP3PPP/R2QKB1R b KQ - 2 6', solution: 'Nbd7', prompt: 'Orthodox: support …c5 / …dxc4.', hints: ['Complete queenside development.', '…Nbd7 is the Orthodox knight.', '…Nbd7.'] },
-      { fen: 'r1bq1rk1/pp1nbppp/2p1pn2/3p2B1/2PP4/2NBPN2/PP3PPP/R2QK2R w KQ - 0 8', solution: 'O-O', prompt: 'Middlegame: castle before the centre opens.', hints: ['Triangle is built — king safety first.', 'Castle kingside.', 'O-O.'] },
-      { fen: 'r1bq1rk1/pp1nbppp/2p1pn2/3p2B1/2PP4/2NBPN2/PP3PPP/R2Q1RK1 b - - 1 8', solution: 'dxc4', prompt: 'Orthodox freeing: release the centre.', hints: ['Time the …dxc4 release.', 'Invite Bxc4 then …Nd5.', '…dxc4.'] },
-      { fen: 'r1bq1rk1/pp1nbppp/2p1pn2/6B1/2BP4/2N1PN2/PP3PPP/R2Q1RK1 b - - 0 9', solution: 'Nd5', prompt: 'Middlegame: offer trades the Orthodox way.', hints: ['Classic freeing jump after Bxc4.', '…Nd5 challenges the pin.', 'Knight to d5.'] },
-      { fen: 'r1bq1rk1/pp1nBppp/2p1p3/3n4/2BP4/2N1PN2/PP3PPP/R2Q1RK1 b - - 0 10', solution: 'Qxe7', prompt: 'Recapture and keep the freeing plan.', hints: ['Bishop took on e7 — recover with the queen.', '…Qxe7 prepares …Nxc3 / …e5.', '…Qxe7.'] },
-      { fen: 'r1b2rk1/pp1nqppp/2p1p3/8/2BP4/2R1PN2/PP3PPP/3Q1RK1 b - - 0 12', solution: 'e5', prompt: 'Middlegame break: fight for the centre.', hints: ['After trades, strike with …e5.', 'Active equality plan in the QGD.', '…e5.'] },
-    ],
-  },
-  {
-    opening: "King's Indian Defense",
-    chapterTitle: "King's Indian Defense (MCO-15)",
-    theme: "King's Indian",
-    moments: [
-      { fen: 'rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3', solution: 'Nc3', prompt: 'vs KID setup: claim the centre.', hints: ['Black fianchettoed — occupy with knights and e4.', 'Develop toward a classical centre.', 'Nc3.'] },
-      { fen: 'rnbqk2r/ppppppbp/5np1/8/2PPP3/2N5/PP3PPP/R1BQKBNR b KQkq - 0 4', solution: 'd6', prompt: 'KID: restrain e5 and prepare castling.', hints: ['White took a big centre — stay flexible.', '…d6 is the Classical backbone.', '…d6.'] },
-      { fen: 'rnbq1rk1/ppp1ppbp/3p1np1/8/2PPP3/2N2N2/PP2BPPP/R1BQK2R b KQ - 1 6', solution: 'e5', prompt: 'Classical KID: strike in the centre.', hints: ['You castled — challenge the big centre.', 'Thematic break is …e5.', '…e5.'] },
-      { fen: 'rnbq1rk1/ppp2pbp/3p1np1/4p3/2PPP3/2N2N2/PP2BPPP/R1BQK2R w KQ - 0 7', solution: 'O-O', prompt: 'vs KID: castle before closing or clarifying.', hints: ['Black struck with …e5 — finish development.', 'Castle kingside.', 'O-O.'] },
-      { fen: 'rnbq1rk1/ppp2pbp/3p1np1/3Pp3/2P1P3/2N2N2/PP2BPPP/R1BQ1RK1 b - - 0 8', solution: 'a5', prompt: 'Closed KID middlegame: gain queenside space.', hints: ['White closed with d5 — Black often expands with …a5.', 'Restrain b4 ideas.', '…a5.'] },
-      { fen: 'rnbq1rk1/1pp2pbp/3p1np1/p2Pp3/2P1P3/2N2N2/PP2BPPP/R1BQ1RK1 w - - 0 9', solution: 'Bg5', prompt: 'Classical KID: pin and provoke …h6.', hints: ['Typical White middlegame pressure.', 'Bg5 asks Black to weaken or unpin carefully.', 'Bishop to g5.'] },
-      { fen: 'r1bq1rk1/pppnnpbp/3p2p1/3Pp3/2P1P3/2N1B3/PP2BPPP/R2QNRK1 b - - 4 10', solution: 'f5', prompt: 'Closed KID: start the kingside storm.', hints: ['Centre closed — play on the kingside.', 'Classic lever is …f5.', '…f5.'] },
-      { fen: 'r1bq1rk1/pppnn1bp/3p2p1/3Ppp2/2P1P3/2N1B3/PP2BPPP/R2QNRK1 w - - 0 11', solution: 'f3', prompt: 'Middlegame: blunt the KID storm.', hints: ['Black pushed …f5 — reinforce e4.', 'f3 keeps the centre firm.', 'f3.'] },
-      { fen: 'r1bq1rk1/pppnn1bp/3p2p1/3Ppp2/2P1P3/2N1BP2/PP2B1PP/R2QNRK1 b - - 0 11', solution: 'f4', prompt: 'KID attack: gain kingside space.', hints: ['If White reinforces quietly, clamp with …f4.', 'Space for a later g-pawn storm.', '…f4.'] },
-      { fen: 'r1bq1rk1/pppnn1bp/3p2p1/3Pp3/2P1Pp2/2N1BP2/PP2B1PP/R2QNRK1 w - - 0 12', solution: 'Bf2', prompt: 'Middlegame: tuck the bishop and prepare g3/c5 ideas.', hints: ['Black closed the kingside — reposition calmly.', 'Bf2 is a standard Classical regroup.', 'Bishop to f2.'] },
-    ],
-  },
+/**
+ * MCO repertoire lines → 10 solvable quizzes each (≥5 middlegame when the line is long enough).
+ * Built at load time with chess.js so every FEN/solution pair stays legal.
+ */
+const MCO_OPENING_LINES: Array<{ opening: string; chapterTitle: string; theme: string; moves: string[] }> = [
+  { opening: 'Bird Opening', chapterTitle: 'Bird Opening repertoire (MCO-15)', theme: 'Bird kingside space', moves: ['f4', 'd5', 'Nf3', 'Nf6', 'e3', 'c5', 'b3', 'Nc6', 'Bb5', 'Bd7', 'Bb2', 'e6', 'O-O', 'Be7', 'd3', 'O-O', 'Nbd2', 'a6', 'Bxc6', 'Bxc6', 'Ne5', 'Be8', 'Qe1', 'Nd7', 'Qh4'] },
+  { opening: 'London System', chapterTitle: 'London System repertoire (MCO Queen’s Pawn family)', theme: 'London solid shell', moves: ['d4', 'd5', 'Nf3', 'Nf6', 'Bf4', 'c5', 'e3', 'Nc6', 'c3', 'Qb6', 'Qb3', 'c4', 'Qc2', 'Bf5', 'Qc1', 'e6', 'Nbd2', 'Be7', 'Be2', 'O-O', 'O-O', 'h6', 'h3', 'Rfc8', 'Ne5'] },
+  { opening: 'Italian Game', chapterTitle: 'Italian Game repertoire (MCO-15)', theme: 'Italian centre', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd3', 'd6', 'O-O', 'O-O', 'Nbd2', 'a6', 'Bb3', 'Ba7', 'Re1', 'h6', 'Nf1', 'Be6', 'Ng3', 'Bxb3', 'axb3'] },
+  { opening: "Queen's Gambit", chapterTitle: "Queen's Gambit repertoire (MCO-15)", theme: "Queen's Gambit", moves: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7', 'e3', 'O-O', 'Nf3', 'Nbd7', 'Bd3', 'c6', 'O-O', 'dxc4', 'Bxc4', 'Nd5', 'Bxe7', 'Qxe7', 'Rc1', 'Nxc3', 'Rxc3', 'e5'] },
+  { opening: "King's Indian Defense", chapterTitle: "King's Indian Defense repertoire (MCO-15)", theme: "King's Indian", moves: ['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'Bg7', 'e4', 'd6', 'Nf3', 'O-O', 'Be2', 'e5', 'O-O', 'Nc6', 'd5', 'Ne7', 'Ne1', 'Nd7', 'Be3', 'f5', 'f3', 'f4', 'Bf2'] },
+  { opening: 'Scotch Game', chapterTitle: 'Scotch Game repertoire (MCO-15)', theme: 'Scotch centre', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4', 'Nxd4', 'Nf6', 'Nxc6', 'bxc6', 'e5', 'Qe7', 'Qe2', 'Nd5', 'c4', 'Ba6', 'b3', 'O-O-O', 'g3', 'g6', 'Bg2', 'Bg7'] },
+  { opening: 'Petroff Defense', chapterTitle: 'Petroff Defense repertoire (MCO-15)', theme: 'Petroff solidity', moves: ['e4', 'e5', 'Nf3', 'Nf6', 'Nxe5', 'd6', 'Nf3', 'Nxe4', 'd4', 'd5', 'Bd3', 'Bd6', 'O-O', 'O-O', 'c4', 'c6', 'cxd5', 'cxd5', 'Nc3', 'Nc6', 'Re1'] },
+  { opening: 'Caro-Kann Defense', chapterTitle: 'Caro-Kann Defense repertoire (MCO-15)', theme: 'Caro-Kann', moves: ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Bf5', 'Ng3', 'Bg6', 'h4', 'h6', 'Nf3', 'Nd7', 'h5', 'Bh7', 'Bd3', 'Bxd3', 'Qxd3', 'e6', 'Bd2', 'Ngf6', 'O-O-O'] },
+  { opening: 'French Defense', chapterTitle: 'French Defense repertoire (MCO-15)', theme: 'French Defense', moves: ['e4', 'e6', 'd4', 'd5', 'Nc3', 'Bb4', 'e5', 'c5', 'a3', 'Bxc3+', 'bxc3', 'Ne7', 'Qg4', 'O-O', 'Bd3', 'Nbc6', 'Nf3', 'f5', 'exf6', 'Rxf6', 'Bg5', 'Rf7'] },
+  { opening: 'Slav Defense', chapterTitle: 'Slav Defense repertoire (MCO-15)', theme: 'Slav Defense', moves: ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3', 'dxc4', 'a4', 'Bf5', 'e3', 'e6', 'Bxc4', 'Bb4', 'O-O', 'O-O', 'Qe2', 'Nbd7', 'e4', 'Bg6', 'Rd1'] },
+  { opening: 'Catalan Opening', chapterTitle: 'Catalan Opening repertoire (MCO-15)', theme: 'Catalan', moves: ['d4', 'Nf6', 'c4', 'e6', 'g3', 'd5', 'Bg2', 'Be7', 'Nf3', 'O-O', 'O-O', 'dxc4', 'Qc2', 'a6', 'a4', 'Nc6', 'Qxc4', 'Qd5', 'Qd3', 'Rd8', 'Nc3'] },
+  { opening: 'English Opening', chapterTitle: 'English Opening repertoire (MCO-15)', theme: 'English Opening', moves: ['c4', 'e5', 'Nc3', 'Nf6', 'Nf3', 'Nc6', 'g3', 'Bb4', 'Bg2', 'O-O', 'O-O', 'e4', 'Ne1', 'Bxc3', 'dxc3', 'd6', 'Nc2', 'Be6', 'Ne3', 'Qd7', 'Qc2'] },
+  { opening: 'Réti Opening', chapterTitle: 'Réti Opening repertoire (MCO-15)', theme: 'Réti Opening', moves: ['Nf3', 'd5', 'c4', 'e6', 'g3', 'Nf6', 'Bg2', 'Be7', 'O-O', 'O-O', 'b3', 'c5', 'Bb2', 'Nc6', 'e3', 'b6', 'Qe2', 'Bb7', 'Rd1', 'Qc7', 'Nc3'] },
+  { opening: 'Benoni Defense', chapterTitle: 'Benoni Defense repertoire (MCO-15)', theme: 'Benoni', moves: ['d4', 'Nf6', 'c4', 'c5', 'd5', 'e6', 'Nc3', 'exd5', 'cxd5', 'd6', 'e4', 'g6', 'Nf3', 'Bg7', 'Be2', 'O-O', 'O-O', 'Re8', 'Nd2', 'Nbd7', 'a4', 'Ne5'] },
+  { opening: 'Semi-Slav Defense', chapterTitle: 'Semi-Slav Defense repertoire (MCO-15)', theme: 'Semi-Slav', moves: ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3', 'e6', 'e3', 'Nbd7', 'Bd3', 'dxc4', 'Bxc4', 'b5', 'Bd3', 'a6', 'e4', 'c5', 'e5', 'cxd4', 'Nxb5'] },
+  { opening: "Queen's Indian Defense", chapterTitle: "Queen's Indian Defense repertoire (MCO-15)", theme: "Queen's Indian", moves: ['d4', 'Nf6', 'c4', 'e6', 'Nf3', 'b6', 'g3', 'Ba6', 'b3', 'Bb4+', 'Bd2', 'Be7', 'Bg2', 'c6', 'O-O', 'd5', 'Qc2', 'Nbd7', 'Rd1', 'O-O', 'Bf4'] },
+  { opening: 'Grünfeld Defense', chapterTitle: 'Grünfeld Defense repertoire (MCO-15)', theme: 'Grünfeld', moves: ['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'd5', 'cxd5', 'Nxd5', 'e4', 'Nxc3', 'bxc3', 'Bg7', 'Nf3', 'c5', 'Rb1', 'O-O', 'Be2', 'cxd4', 'cxd4', 'Nc6', 'd5'] },
+  { opening: 'Ruy Lopez', chapterTitle: 'Ruy Lopez repertoire (MCO-15)', theme: 'Ruy Lopez', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Be7', 'Re1', 'b5', 'Bb3', 'd6', 'c3', 'O-O', 'h3', 'Na5', 'Bc2', 'c5', 'd4'] },
+  { opening: 'Sicilian Defense', chapterTitle: 'Sicilian Defense repertoire (MCO-15)', theme: 'Sicilian Defense', moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Be3', 'e5', 'Nb3', 'Be6', 'f3', 'Be7', 'Qd2', 'O-O', 'O-O-O', 'b5', 'g4', 'Nbd7'] },
+  { opening: 'Nimzo-Indian Defense', chapterTitle: 'Nimzo-Indian Defense repertoire (MCO-15)', theme: 'Nimzo-Indian', moves: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'Bb4', 'e3', 'O-O', 'Bd3', 'c5', 'Nf3', 'd5', 'O-O', 'dxc4', 'Bxc4', 'Nc6', 'a3', 'Bxc3', 'bxc3', 'Qc7'] },
 ]
+
+function momentsFromLine(moves: string[], theme: string, opening: string) {
+  const game = new Chess()
+  const all: { fen: string; solution: string; fullmove: number }[] = []
+  for (const san of moves) {
+    const fen = game.fen()
+    const fullmove = Number(fen.split(' ')[5] || '1')
+    let played
+    try {
+      played = game.move(san)
+    } catch {
+      played = null
+    }
+    if (!played) break
+    all.push({ fen, solution: played.san, fullmove })
+  }
+  const mg = all.filter((m) => m.fullmove >= 8)
+  const early = all.filter((m) => m.fullmove < 8)
+  const chosen = [...early.slice(0, 5), ...mg.slice(0, 5)]
+  for (const m of all) {
+    if (chosen.length >= 10) break
+    if (!chosen.includes(m)) chosen.push(m)
+  }
+  while (chosen.filter((m) => m.fullmove >= 8).length < 5) {
+    const extra = mg.find((m) => !chosen.includes(m))
+    if (!extra) break
+    chosen.push(extra)
+  }
+  return chosen.slice(0, 10).map((m) => {
+    const side = m.fen.includes(' w ') ? 'White' : 'Black'
+    const isMg = m.fullmove >= 8
+    return {
+      fen: m.fen,
+      solution: m.solution,
+      prompt: isMg
+        ? `Middlegame · ${side} to move — keep the ${theme} plan.`
+        : `${opening}: find the key move.`,
+      hints: [
+        isMg ? `Middlegame lens for the ${theme}.` : `Stay with the ${opening} idea.`,
+        `Practical ${theme} plan from MCO.`,
+        m.solution,
+      ] as [string, string, string],
+    }
+  })
+}
 
 function buildMcoPuzzles(): BookPuzzle[] {
   const out: BookPuzzle[] = []
-  for (const pack of MCO_OPENING_PACKS) {
-    pack.moments.forEach((spec, index) => {
+  for (const line of MCO_OPENING_LINES) {
+    momentsFromLine(line.moves, line.theme, line.opening).forEach((spec, index) => {
       const built = puzzleFrom({
-        id: `book:mco:${slug(pack.opening)}:${index + 1}`,
+        id: `book:mco:${slug(line.opening)}:${index + 1}`,
         fen: spec.fen,
         solution: spec.solution,
         prompt: spec.prompt,
         source: 'mco',
-        chapterTitle: pack.chapterTitle,
+        chapterTitle: line.chapterTitle,
         chapterSubtitle: 'Modern Chess Openings',
-        theme: pack.theme,
+        theme: line.theme,
         hints: spec.hints,
-        opening: pack.opening,
+        opening: line.opening,
         planWhy: spec.hints[1],
       })
       if (built) out.push(built)
@@ -395,14 +407,85 @@ export function allBookPuzzles(): BookPuzzle[] {
   return cached
 }
 
-/** Chapter slide → puzzle set: match by title substring either way. */
+const OPENING_ALIASES: Array<{ match: RegExp; opening: string }> = [
+  { match: /\bbird\b|from'?s?\s+gambit/i, opening: 'Bird Opening' },
+  { match: /\blondon\b/i, opening: 'London System' },
+  { match: /\bitalian\b|giuoco|pianissimo/i, opening: 'Italian Game' },
+  { match: /\bscotch\b/i, opening: 'Scotch Game' },
+  { match: /\bpetroff\b|\bpetrov\b/i, opening: 'Petroff Defense' },
+  { match: /\bcaro[- ]?kann\b|\bcaro\b/i, opening: 'Caro-Kann Defense' },
+  { match: /\bfrench\b/i, opening: 'French Defense' },
+  { match: /\bsemi[- ]?slav\b/i, opening: 'Semi-Slav Defense' },
+  { match: /\bslav\b/i, opening: 'Slav Defense' },
+  { match: /\bcatalan\b/i, opening: 'Catalan Opening' },
+  { match: /\benglish\b/i, opening: 'English Opening' },
+  { match: /\br[eé]ti\b/i, opening: 'Réti Opening' },
+  { match: /\bbenoni\b/i, opening: 'Benoni Defense' },
+  { match: /\bqueen'?s?\s+indian\b|\bqid\b/i, opening: "Queen's Indian Defense" },
+  { match: /\bgr[uü]nfeld\b/i, opening: 'Grünfeld Defense' },
+  { match: /\bking'?s?\s+indian\b|\bkid\b/i, opening: "King's Indian Defense" },
+  { match: /\bqueen'?s?\s+gambit|\bqgd\b|\bqga\b/i, opening: "Queen's Gambit" },
+  { match: /\bnajdorf|\bsicilian\b/i, opening: 'Sicilian Defense' },
+  { match: /\bruy\b|\bspanish\b|\blopez\b/i, opening: 'Ruy Lopez' },
+  { match: /\bnimzo/i, opening: 'Nimzo-Indian Defense' },
+]
+
+function openingAliasFor(title: string): string | null {
+  for (const alias of OPENING_ALIASES) {
+    if (alias.match.test(title)) return alias.opening
+  }
+  return null
+}
+
+/** Chapter slide → puzzle set: title match, then opening alias (Bird / London / …). */
 export function bookPuzzlesForChapter(chapterTitle: string): BookPuzzle[] {
   const needle = chapterTitle.toLowerCase().trim()
   if (!needle) return []
-  return allBookPuzzles().filter((puzzle) => {
+  const all = allBookPuzzles()
+  const byTitle = all.filter((puzzle) => {
     const hay = puzzle.chapterTitle.toLowerCase()
     return hay === needle || hay.includes(needle) || needle.includes(hay)
   })
+  if (byTitle.length) return byTitle
+
+  const alias = openingAliasFor(chapterTitle)
+  if (!alias) return []
+  const aliasKey = alias.toLowerCase()
+  return all.filter((puzzle) => {
+    const opening = (puzzle.opening || '').toLowerCase()
+    const chapter = puzzle.chapterTitle.toLowerCase()
+    return opening === aliasKey
+      || opening.startsWith(aliasKey)
+      || chapter.includes(aliasKey)
+      || aliasKey.split(/\s+/).every((part) => part.length > 2 && (opening.includes(part) || chapter.includes(part)))
+  })
+}
+
+/** Harvest solvable quizzes from a chapter mainline when the catalog has no match. */
+export function puzzlesFromMainline(
+  opts: {
+    chapterTitle: string
+    chapterSubtitle?: string
+    rootFen: string
+    steps: { san: string; comment?: string }[]
+    source?: BookPuzzleSource
+    copy?: string
+    takeaway?: string
+  },
+): BookPuzzle[] {
+  if (opts.steps.length < 1) return []
+  return puzzlesFromAnnotated(
+    {
+      title: opts.chapterTitle,
+      subtitle: opts.chapterSubtitle || opts.chapterTitle,
+      copy: opts.copy || opts.chapterTitle,
+      takeaway: opts.takeaway || 'Find the practical move that fits this chapter.',
+      fen: opts.rootFen,
+      rootComment: opts.copy || opts.chapterTitle,
+      steps: opts.steps,
+    },
+    opts.source || 'mco',
+  )
 }
 
 export function bookPuzzlesForSource(source: BookPuzzleSource | 'all') {

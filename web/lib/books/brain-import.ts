@@ -45,12 +45,17 @@ const LONDON_PGN = `[Event "London System repertoire"]
 [White "White"]
 [Black "Black"]
 
-1. d4 { Queen's pawn start. } 1... d5 2. Nf3 Nf6 3. Bf4 { London bishop — develop, castle short, keep a solid e3-c3 shell. } 3... c5 ( 3... e6 4. e3 Bd6 5. Bg3 O-O 6. Nbd2 c5 7. c3 Nc6 8. Bd3 { Classical London vs ...e6. } ) ( 3... Bf5 4. e3 e6 5. c4 c6 6. Nc3 Nbd7 7. Qb3 Qb6 { Solid Slav-like London. } ) 4. e3 Nc6 5. c3 Qb6 6. Qb3 c4 7. Qc2 Bf5 8. Qc1 { Standard London queen dance after ...c4. } *
+1. d4 { Queen's pawn start. } 1... d5 2. Nf3 Nf6 3. Bf4 { London bishop — develop, castle short, keep a solid e3-c3 shell. } 3... c5 ( 3... e6 4. e3 Bd6 5. Bg3 O-O 6. Nbd2 c5 7. c3 Nc6 8. Bd3 { Classical London vs ...e6. } ) ( 3... Bf5 4. e3 e6 5. c4 c6 6. Nc3 Nbd7 7. Qb3 Qb6 { Solid Slav-like London. } ) 4. e3 Nc6 5. c3 Qb6 6. Qb3 c4 7. Qc2 Bf5 8. Qc1 { Standard London queen dance after ...c4. } 8... e6 9. Nbd2 Be7 10. Be2 O-O 11. O-O h6 12. h3 Rfc8 13. Ne5 { Classical London middlegame — Ne5 clamp with the bishop pair still useful. } *
 
 [Event "London System vs King's Indian"]
 [Opening "London System"]
 
-1. d4 Nf6 2. Nf3 g6 3. Bf4 Bg7 4. e3 O-O 5. Be2 d6 6. O-O Nbd7 7. h3 Qe8 8. c4 e5 { Meet the break calmly — trade on e5 or keep the bishop useful on the h2-b8 diagonal. } *
+1. d4 Nf6 2. Nf3 g6 3. Bf4 Bg7 4. e3 O-O 5. Be2 d6 6. O-O Nbd7 7. h3 Qe8 8. c4 e5 { Meet the break calmly — trade on e5 or keep the bishop useful on the h2-b8 diagonal. } 9. Bh2 { Keep the London bishop on the long diagonal. } 9... Qe7 10. Nc3 c6 11. Qc2 Re8 { Typical London vs KID shell — calm centre, useful dark-squared bishop. } *
+
+[Event "London System vs ...e6"]
+[Opening "London System"]
+
+1. d4 d5 2. Nf3 Nf6 3. Bf4 e6 { Classical solid reply. } 4. e3 Bd6 5. Bg3 O-O 6. Nbd2 c5 7. c3 Nc6 8. Bd3 { Classical London vs ...e6 — develop, castle, then decide between Ne5 and e4 ideas. } 8... b6 9. O-O Bb7 10. Qe2 { Flexible queen — support e4 or Ne5. } *
 `
 
 function appendComment(tree: StudyTree, nodeId: string, text: string) {
@@ -291,6 +296,22 @@ export async function importBrainLibrary(userId = GUEST_USER_ID) {
       pageEnd: MCO_RANGES.londonFamily.to,
     })
     created.push({ kind: 'opening', id, title: 'London System vs King’s Indian setups' })
+  }
+
+  if (londonTrees[2]) {
+    const id = await upsertLesson({
+      userId,
+      matchTitle: 'London System vs %e6%',
+      title: 'London System vs …e6 (MCO Queen’s Pawn family)',
+      subtitle: 'Modern Chess Openings · Queen’s Pawn Games',
+      copy: 'Classical London vs …e6: Bg3, Bd3, c3/Nbd2, castle, then Ne5 or e4 ideas without rushing.',
+      takeaway: 'Against …e6 setups, develop calmly — the London bishop and Ne5 clamp are the long-term edge.',
+      tree: rekeyTree(londonTrees[2]!),
+      bookId: londonBookId,
+      pageStart: MCO_RANGES.londonFamily.from,
+      pageEnd: MCO_RANGES.londonFamily.to,
+    })
+    created.push({ kind: 'opening', id, title: 'London System vs …e6 (MCO Queen’s Pawn family)' })
   }
 
   // Sample games belong inside the repertoire study screen — never as a separate atlas stub.
