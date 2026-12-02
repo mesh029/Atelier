@@ -23,6 +23,6 @@ async function main() {
   const result = await syncLichessGames(GUEST_USER_ID, 25)
   const recs = await recommendFromOpenings(GUEST_USER_ID)
   const games = await listImportedGames(GUEST_USER_ID)
-  console.log(JSON.stringify({ username, ...result, openings: recs.openings.slice(0, 8), gameCount: games.length, recent: games.slice(0, 8).map(g => ({ title: g.title, opening: g.opening })) }, null, 2))
+  console.log(JSON.stringify({ linkedUsername: username, ...result, openings: recs.openings.slice(0, 8), gameCount: games.length, recent: games.slice(0, 8).map(g => ({ title: g.title, opening: g.opening })) }, null, 2))
 }
 main().catch((e) => { console.error(e); process.exit(1) })

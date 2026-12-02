@@ -32,6 +32,7 @@ function lessonStub(title: string, subtitle: string, copy: string, takeaway: str
     fen: 'start',
     opening: title,
     topic: 'strategy',
+    origin: 'authored',
   } as LessonSummary
 }
 

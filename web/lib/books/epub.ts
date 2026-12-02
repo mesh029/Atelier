@@ -70,10 +70,10 @@ export async function extractEpubChapters(epubPath: string): Promise<{ title: st
   const dir = await mkdtemp(path.join(tmpdir(), 'atelier-epub-'))
   try {
     await exec('unzip', ['-qq', '-o', epubPath, '-d', dir], { timeout: 60000 })
-    const container = await readFile(path.join(dir, 'META-INF', 'container.xml'), 'utf8')
+    const container = await readFile(/* turbopackIgnore: true */ path.join(dir, 'META-INF', 'container.xml'), 'utf8')
     const opfRel = parseContainer(container)
-    const opfPath = path.join(dir, opfRel)
-    const opf = await readFile(opfPath, 'utf8')
+    const opfPath = path.join(/* turbopackIgnore: true */ dir, opfRel)
+    const opf = await readFile(/* turbopackIgnore: true */ opfPath, 'utf8')
     const opfDir = path.posix.dirname(opfRel)
     const title = /<dc:title[^>]*>([\s\S]*?)<\/dc:title>/i.exec(opf)?.[1]?.replace(/<[^>]+>/g, '').trim() || path.basename(epubPath)
     const spine = parseOpfSpine(opf, opfDir)
